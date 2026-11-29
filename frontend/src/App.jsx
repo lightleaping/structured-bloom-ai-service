@@ -175,6 +175,8 @@ export default function App() {
 
   return (
     <main className={`page ${themeClass} ${flowerClass}`}>
+      <div className="experience-deck" aria-label="Structured Bloom 모바일 화면">
+      <section className="intro-screen">
       <section className="hero">
         <div className="hero-copy">
           <p className="eyebrow">MOOD TOOLS · SOFT SYSTEMS · QUIET BUILD</p>
@@ -186,6 +188,7 @@ export default function App() {
       </section>
 
       <nav className="page-nav" aria-label="서비스 화면"><button type="button" className={view === "today" ? "active" : ""} onClick={() => setView("today")}>오늘의 추천</button><button type="button" className={view === "history" ? "active" : ""} onClick={() => setView("history")}>나의 기록 <span>{historyRecords.length}</span></button></nav>
+      </section>
 
       {error && <p className="request-error" role="alert">{error}</p>}
 
@@ -244,6 +247,7 @@ export default function App() {
 
         {flow.step === "complete" && <div className="mood-result complete-result"><Flower /><h2>오늘의 작은 행동을 기록했어요</h2><p>{observation}</p><button type="button" className="select-action" onClick={restart}>다시 시작하기</button></div>}
       </section>}
+      </div>
       <p className="notice">일상 웰빙을 위한 선택 도구이며 의료적 진단·치료·상담을 제공하지 않습니다.</p>
       <footer className="release-meta">{RELEASE_TAG} · {RELEASE_COMMIT.slice(0, 12)}</footer>
     </main>
