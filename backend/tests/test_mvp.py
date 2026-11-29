@@ -77,7 +77,9 @@ def test_self_report_is_preserved_in_tentative_summary():
     data = response.json()
     assert data["safety_state"] == "normal"
     assert data["suggested_labels"] == ["피곤함", "복잡함"]
-    assert "에너지는 2/5" in data["summary"] and "부담은 3/4" in data["summary"]
+    assert "오늘 할 일이 많아 머리가 복잡해요." in data["summary"]
+    assert "피곤함, 복잡함 같은 마음" in data["summary"]
+    assert "부담이 적은 첫걸음" in data["summary"]
     assert data["needs_confirmation"] is True
 
 

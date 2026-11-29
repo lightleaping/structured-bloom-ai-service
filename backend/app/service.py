@@ -47,13 +47,15 @@ def create_summary(request: CheckInRequest) -> SummaryResponse:
             emergency_contacts=["112", "119", "109"],
         )
 
-    emotions = ", ".join(request.emotion_labels) or (
-        request.emotion_free_text or "감정을 아직 특정하기 어려운 상태"
-    )
+    situation = (request.optional_text or request.emotion_free_text or "지금 마음을 정리하기 어려운 상태").strip()
+    if len(situation) > 120:
+        situation = f"{situation[:117].rstrip()}…"
+    feeling = ", ".join(request.emotion_labels)
+    feeling_phrase = f"{feeling} 같은 마음도 함께 느껴져요. " if feeling else ""
     summary = (
-        f"입력에서 {emotions}을(를) 느끼고, 에너지는 {request.energy}/5, "
-        f"부담은 {request.burden}/4이며 {GOAL_LABELS[request.desired_change]}를 "
-        "원한다고 이해했어요. 맞는지 직접 확인하거나 수정해 주세요."
+        f'“{situation}”라고 들려주셨네요. {feeling_phrase}'
+        "해야 할 일이 있거나 마음이 복잡할수록 잠깐 멈추는 일도 쉽지 않을 수 있어요. "
+        f"지금은 {GOAL_LABELS[request.desired_change]}를 위해 부담이 적은 첫걸음부터 시작해 보면 좋겠어요."
     )
     return SummaryResponse(
         session_id=session_id,
