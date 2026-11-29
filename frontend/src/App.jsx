@@ -85,6 +85,7 @@ export default function App() {
   const [secondsLeft, setSecondsLeft] = useState(20);
   const [timerRunning, setTimerRunning] = useState(false);
   const [easierMode, setEasierMode] = useState(false);
+  const audioContextRef = useRef(null);
   const [chatState, setChatState] = useState("question");
   const [correction, setCorrection] = useState("");
   const [reflection, setReflection] = useState({ burden_after: 2, helpfulness: 2, next_need: "finish" });
@@ -138,13 +139,38 @@ export default function App() {
 
   useEffect(() => {
     if (!timerRunning || secondsLeft <= 0) return undefined;
-    const timer = window.setInterval(() => setSecondsLeft((seconds) => seconds - 1), 1000);
+    const timer = window.setInterval(() => {
+      if (secondsLeft > 1) {
+        setSecondsLeft(secondsLeft - 1);
+        return;
+      }
+      setSecondsLeft(0);
+      setTimerRunning(false);
+      const context = audioContextRef.current;
+      if (context) {
+        [0, 0.18].forEach((delay, index) => {
+          const oscillator = context.createOscillator();
+          const gain = context.createGain();
+          oscillator.frequency.value = index === 0 ? 660 : 880;
+          gain.gain.setValueAtTime(0.0001, context.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.18, context.currentTime + delay + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + delay + 0.16);
+          oscillator.connect(gain).connect(context.destination);
+          oscillator.start(context.currentTime + delay);
+          oscillator.stop(context.currentTime + delay + 0.18);
+        });
+      }
+      navigator.vibrate?.([120, 80, 120]);
+    }, 1000);
     return () => window.clearInterval(timer);
   }, [timerRunning, secondsLeft]);
 
-  useEffect(() => {
-    if (secondsLeft === 0) setTimerRunning(false);
-  }, [secondsLeft]);
+  const prepareTimerSound = () => {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    if (!audioContextRef.current) audioContextRef.current = new AudioContextClass();
+    audioContextRef.current.resume();
+  };
 
   const choose = (item) => {
     setSelected(item); setActionStep(0); setSecondsLeft(20); setTimerRunning(false); setEasierMode(false);
@@ -245,7 +271,7 @@ export default function App() {
               <div className="chat-avatar" aria-hidden="true">✿</div><p className="assistant-bubble">{summaryText}</p>
             </div>
             {chatState === "question" && <div className="chat-actions"><span>제가 이해한 내용이 맞나요?</span><button type="button" onClick={() => setChatState("confirmed")}>네, 맞아요</button><button type="button" onClick={() => setChatState("editing")}>조금 달라요</button></div>}
-            {chatState === "confirmed" && <p className="chat-confirmed">좋아요. 지금 가능한 행동을 아래에 준비했어요.</p>}
+            {chatState === "confirmed" && <p className="chat-confirmed">좋아요. 지금 가능한 행동을 다음 장에 준비했어요.</p>}
             {chatState === "editing" && <div className="chat-editor"><label htmlFor="correction">다르게 이해한 부분을 알려주세요</label><textarea id="correction" value={correction} onChange={(event) => setCorrection(event.target.value)} placeholder="예: 쉬고 싶은 것보다 머릿속 할 일을 정리하고 싶어요." /><div className="chat-goals">{goalOptions.map(([value, label]) => <button type="button" className={`chip-button ${desiredChange === value ? "active" : ""}`} key={value} onClick={() => setDesiredChange(value)}>{label}</button>)}</div><button type="button" className="chat-submit" onClick={applyCorrection} disabled={busy}>{busy ? "반영하는 중..." : "이 내용으로 다시 추천"}</button></div>}
             {chatState === "corrected" && <p className="chat-confirmed">말해준 내용을 반영해 추천을 다시 골랐어요.</p>}
           </div>
@@ -265,7 +291,7 @@ export default function App() {
           </div>
         </>}
 
-        {flow.step === "action" && <div className="mood-result action-guide"><StepTitle number="04" title="한 단계씩 같이 해볼게요" description={`${selected.title} · ${actionStep + 1}/${selected.steps.length}`} /><div className="mood-card action-step-card"><div className="action-progress" style={{ gridTemplateColumns: `repeat(${selected.steps.length}, 1fr)` }} aria-label={`전체 ${selected.steps.length}단계 중 ${actionStep + 1}단계`}>{selected.steps.map((step, index) => <span className={index <= actionStep ? "done" : ""} key={step} />)}</div><p className="action-step-label">{actionStep + 1}단계</p><h3>{selected.steps[actionStep]}</h3><p className="action-instruction">{easierMode ? `부담을 더 줄여서 10초만 해보세요. 완벽하게 하지 않아도 괜찮아요.` : actionStep === 0 ? `먼저 ${selected.first_action}. 20초 동안 이 행동에만 머물러 보세요.` : `서두르지 말고 20초 동안 천천히 이어가 보세요.`}</p><div className="action-timer" aria-live="polite"><strong>{secondsLeft}초</strong><button type="button" onClick={() => { if (secondsLeft === 0) setSecondsLeft(easierMode ? 10 : 20); setTimerRunning((running) => !running); }}>{timerRunning ? "잠시 멈춤" : secondsLeft === 0 ? "다시 시작" : "타이머 시작"}</button></div><div className="action-guide-buttons"><button type="button" className="easier-action" onClick={() => { setEasierMode(true); setSecondsLeft(10); setTimerRunning(false); }}>지금은 어려워요</button><button type="button" className="select-action" onClick={advanceAction}>{actionStep === selected.steps.length - 1 ? "해봤어요" : "다음 단계"}</button></div></div></div>}
+        {flow.step === "action" && <div className="mood-result action-guide"><StepTitle number="04" title="한 단계씩 같이 해볼게요" description={`${selected.title} · ${actionStep + 1}/${selected.steps.length}`} /><div className="mood-card action-step-card"><div className="action-progress" style={{ gridTemplateColumns: `repeat(${selected.steps.length}, 1fr)` }} aria-label={`전체 ${selected.steps.length}단계 중 ${actionStep + 1}단계`}>{selected.steps.map((step, index) => <span className={index <= actionStep ? "done" : ""} key={step} />)}</div><p className="action-step-label">{actionStep + 1}단계</p><h3>{selected.steps[actionStep]}</h3><p className="action-instruction">{easierMode ? `시간을 10초로 줄였어요. 짧게 해본 뒤 완료하거나 다음 단계로 넘어가세요.` : actionStep === 0 ? `먼저 ${selected.first_action}. 20초 동안 이 행동에만 머물러 보세요.` : `서두르지 말고 20초 동안 천천히 이어가 보세요.`}</p><div className="action-timer" aria-live="polite"><strong>{secondsLeft}초</strong><div className="timer-buttons"><button type="button" onClick={() => { prepareTimerSound(); if (secondsLeft === 0) setSecondsLeft(easierMode ? 10 : 20); setTimerRunning((running) => !running); }}>{timerRunning ? "잠시 멈춤" : secondsLeft === 0 ? "다시 시작" : "타이머 시작"}</button><button type="button" className="shorten-timer" onClick={() => { setEasierMode(true); setSecondsLeft(10); setTimerRunning(false); }}>10초로 줄이기</button></div></div><div className="action-guide-buttons"><button type="button" className="skip-action" onClick={advanceAction}>이 단계 건너뛰기</button><button type="button" className="select-action" onClick={advanceAction}>{actionStep === selected.steps.length - 1 ? "전체 실행 완료" : "완료하고 다음"}</button></div></div></div>}
 
         {flow.step === "reflection" && <div className="analysis-summary"><StepTitle number="05" title="실행 후에는 어떤가요?" /><div className="reflection-grid"><label>지금 부담<strong>{reflection.burden_after}/4</strong><input type="range" min="0" max="4" value={reflection.burden_after} onChange={(event) => setReflection((current) => ({ ...current, burden_after: Number(event.target.value) }))} /></label><label>도움 정도<strong>{reflection.helpfulness}/4</strong><input type="range" min="0" max="4" value={reflection.helpfulness} onChange={(event) => setReflection((current) => ({ ...current, helpfulness: Number(event.target.value) }))} /></label></div><label className="next-label">지금 필요한 다음 단계<select value={reflection.next_need} onChange={(event) => setReflection((current) => ({ ...current, next_need: event.target.value }))}><option value="finish">여기서 마치기</option><option value="another_action">다른 행동</option><option value="rest">더 쉬기</option><option value="support">주변 도움 찾기</option></select></label><button className="primary-button" disabled={busy} onClick={submitOutcome}>기록 완료</button></div>}
 
