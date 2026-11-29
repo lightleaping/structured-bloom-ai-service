@@ -104,7 +104,7 @@ test("24 추천 카드 전환과 행동 선택 동작이 존재한다", () => {
   assert.match(appSource, /experience-deck/); assert.match(appSource, /result-section/); assert.match(appSource, /추천 행동 선택/); assert.match(appSource, /showRecommendation/); assert.match(appSource, /finishSwipe/); assert.match(appSource, /추천 카드 이동/); assert.match(appSource, /이 행동으로 시작하기/);
 });
 test("25 실행 완료 후 부담·도움·다음 단계 회고를 받는다", () => {
-  assert.match(appSource, /burden_after/); assert.match(appSource, /helpfulness/); assert.match(appSource, /another_action/); assert.match(appSource, /support/);
+  assert.match(appSource, /한 단계씩 같이 해볼게요/); assert.match(appSource, /타이머 시작/); assert.match(appSource, /지금은 어려워요/); assert.match(appSource, /다음 단계/); assert.match(appSource, /burden_after/); assert.match(appSource, /helpfulness/); assert.match(appSource, /another_action/); assert.match(appSource, /support/);
 });
 test("26 완료 회고가 API에 정상 기록된다", async () => {
   const value = await summary(); const result = await recommendations(value); const outcome = await post("/v2/outcomes", {

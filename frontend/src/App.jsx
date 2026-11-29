@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import { initialWorkflow, transition } from "./workflow.js";
 
@@ -81,6 +81,10 @@ export default function App() {
   const [activeIndex, setActiveIndex] = useState(0);
   const swipeStartX = useRef(null);
   const [selected, setSelected] = useState(null);
+  const [actionStep, setActionStep] = useState(0);
+  const [secondsLeft, setSecondsLeft] = useState(20);
+  const [timerRunning, setTimerRunning] = useState(false);
+  const [easierMode, setEasierMode] = useState(false);
   const [chatState, setChatState] = useState("question");
   const [correction, setCorrection] = useState("");
   const [reflection, setReflection] = useState({ burden_after: 2, helpfulness: 2, next_need: "finish" });
@@ -132,7 +136,27 @@ export default function App() {
     } catch (caught) { setError(caught.message); } finally { setBusy(false); }
   };
 
-  const choose = (item) => { setSelected(item); setFlow((state) => transition(state, { type: "ACTION_SELECTED" })); };
+  useEffect(() => {
+    if (!timerRunning || secondsLeft <= 0) return undefined;
+    const timer = window.setInterval(() => setSecondsLeft((seconds) => seconds - 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [timerRunning, secondsLeft]);
+
+  useEffect(() => {
+    if (secondsLeft === 0) setTimerRunning(false);
+  }, [secondsLeft]);
+
+  const choose = (item) => {
+    setSelected(item); setActionStep(0); setSecondsLeft(20); setTimerRunning(false); setEasierMode(false);
+    setFlow((state) => transition(state, { type: "ACTION_SELECTED" }));
+  };
+  const advanceAction = () => {
+    if (actionStep < selected.steps.length - 1) {
+      setActionStep((step) => step + 1); setSecondsLeft(20); setTimerRunning(false); setEasierMode(false);
+      return;
+    }
+    setFlow((state) => transition(state, { type: "ACTION_COMPLETED" }));
+  };
   const showRecommendation = (index) => setActiveIndex(Math.max(0, Math.min(recommendations.length - 1, index)));
   const moveRecommendation = (direction) => showRecommendation(activeIndex + direction);
   const finishSwipe = (event) => {
@@ -163,7 +187,7 @@ export default function App() {
   };
   const restart = () => {
     setFlow(initialWorkflow); setSummary(null); setSummaryText(""); setRecommendations([]); setSelected(null);
-    setObservation(""); setCorrection(""); setChatState("question"); setError("");
+    setObservation(""); setCorrection(""); setChatState("question"); setActionStep(0); setSecondsLeft(20); setTimerRunning(false); setEasierMode(false); setError("");
   };
 
   const [themeClass, flowerClass] = themes[desiredChange];
@@ -241,7 +265,7 @@ export default function App() {
           </div>
         </>}
 
-        {flow.step === "action" && <div className="mood-result"><StepTitle number="04" title="선택한 작은 행동" /><div className="mood-card"><p className="template-name">{goalLabels[desiredChange]}</p><h3>{selected.title}</h3><div className="first-action">지금 바로: {selected.first_action}</div><div className="steps"><strong>천천히 따라 해보세요</strong><ol>{selected.steps.map((step) => <li key={step}>{step}</li>)}</ol></div><button className="select-action" onClick={() => setFlow((state) => transition(state, { type: "ACTION_COMPLETED" }))}>해봤어요</button></div></div>}
+        {flow.step === "action" && <div className="mood-result action-guide"><StepTitle number="04" title="한 단계씩 같이 해볼게요" description={`${selected.title} · ${actionStep + 1}/${selected.steps.length}`} /><div className="mood-card action-step-card"><div className="action-progress" style={{ gridTemplateColumns: `repeat(${selected.steps.length}, 1fr)` }} aria-label={`전체 ${selected.steps.length}단계 중 ${actionStep + 1}단계`}>{selected.steps.map((step, index) => <span className={index <= actionStep ? "done" : ""} key={step} />)}</div><p className="action-step-label">{actionStep + 1}단계</p><h3>{selected.steps[actionStep]}</h3><p className="action-instruction">{easierMode ? `부담을 더 줄여서 10초만 해보세요. 완벽하게 하지 않아도 괜찮아요.` : actionStep === 0 ? `먼저 ${selected.first_action}. 20초 동안 이 행동에만 머물러 보세요.` : `서두르지 말고 20초 동안 천천히 이어가 보세요.`}</p><div className="action-timer" aria-live="polite"><strong>{secondsLeft}초</strong><button type="button" onClick={() => { if (secondsLeft === 0) setSecondsLeft(easierMode ? 10 : 20); setTimerRunning((running) => !running); }}>{timerRunning ? "잠시 멈춤" : secondsLeft === 0 ? "다시 시작" : "타이머 시작"}</button></div><div className="action-guide-buttons"><button type="button" className="easier-action" onClick={() => { setEasierMode(true); setSecondsLeft(10); setTimerRunning(false); }}>지금은 어려워요</button><button type="button" className="select-action" onClick={advanceAction}>{actionStep === selected.steps.length - 1 ? "해봤어요" : "다음 단계"}</button></div></div></div>}
 
         {flow.step === "reflection" && <div className="analysis-summary"><StepTitle number="05" title="실행 후에는 어떤가요?" /><div className="reflection-grid"><label>지금 부담<strong>{reflection.burden_after}/4</strong><input type="range" min="0" max="4" value={reflection.burden_after} onChange={(event) => setReflection((current) => ({ ...current, burden_after: Number(event.target.value) }))} /></label><label>도움 정도<strong>{reflection.helpfulness}/4</strong><input type="range" min="0" max="4" value={reflection.helpfulness} onChange={(event) => setReflection((current) => ({ ...current, helpfulness: Number(event.target.value) }))} /></label></div><label className="next-label">지금 필요한 다음 단계<select value={reflection.next_need} onChange={(event) => setReflection((current) => ({ ...current, next_need: event.target.value }))}><option value="finish">여기서 마치기</option><option value="another_action">다른 행동</option><option value="rest">더 쉬기</option><option value="support">주변 도움 찾기</option></select></label><button className="primary-button" disabled={busy} onClick={submitOutcome}>기록 완료</button></div>}
 

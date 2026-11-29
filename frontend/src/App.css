@@ -238,6 +238,16 @@ h1 { font-size: clamp(48px,8vw,94px); line-height: .92; letter-spacing: -.07em; 
 .contacts a { padding: 11px 15px; border-radius: 999px; background: #8c3931; color: white; text-decoration: none; }
 .complete-result { text-align: center; }
 .complete-result .soft-flower { margin: 0 auto; transform: scale(.72); }
+.action-progress { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-bottom: 22px; }
+.action-progress span { height: 6px; border-radius: 999px; background: rgba(45,38,30,.1); }
+.action-progress span.done { background: #ee8f78; }
+.action-step-label { margin: 0 0 10px; color: #d56f58; font-size: 13px; font-weight: 850; }
+.action-instruction { margin: 18px 0 0; color: #766f64; font-size: 16px; line-height: 1.7; }
+.action-timer { display: flex; align-items: center; justify-content: space-between; margin-top: 22px; padding: 14px 16px; border-radius: 18px; background: rgba(156,175,148,.14); }
+.action-timer strong { font-size: 24px; }
+.action-timer button, .easier-action { padding: 10px 14px; border: 1px solid rgba(45,38,30,.12); border-radius: 999px; background: white; color: #534d44; font-weight: 750; }
+.action-guide-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.action-guide-buttons .select-action { margin-top: 0; }
 .notice { margin-top: 26px; color: #766f64; font-size: 13px; text-align: center; }
 .release-meta { margin-top: 8px; color: #9b9187; font-size: 11px; text-align: center; }
 .page-nav { display: flex; max-width: 1180px; gap: 8px; margin: 0 auto 22px; padding: 6px; border: 1px solid rgba(45,38,30,.09); border-radius: 999px; background: rgba(255,255,255,.62); box-shadow: 0 12px 38px rgba(71,58,43,.08); }
@@ -338,6 +348,16 @@ h1 { font-size: clamp(48px,8vw,94px); line-height: .92; letter-spacing: -.07em; 
   .carousel-controls button { min-width: 74px; padding: 8px 12px; border: 1px solid rgba(45,38,30,.12); border-radius: 999px; background: white; font-weight: 750; }
   .carousel-controls button:disabled { cursor: default; opacity: .35; }
   .carousel-controls span { color: #766f64; font-size: 13px; font-weight: 800; }
+  .action-guide > .section-title { margin-bottom: 14px; }
+  .action-step-card { margin-top: 0; padding: 18px; }
+  .action-progress { margin-bottom: 15px; }
+  .action-step-card h3 { font-size: 27px; }
+  .action-instruction { margin-top: 12px; font-size: 14px; line-height: 1.55; }
+  .action-timer { margin-top: 14px; padding: 11px 13px; }
+  .action-timer strong { font-size: 21px; }
+  .action-timer button, .easier-action { padding: 9px 10px; font-size: 12px; }
+  .action-guide-buttons { margin-top: 12px; }
+  .action-guide-buttons .select-action { padding: 10px 12px; font-size: 12px; }
   .reflection-grid { grid-template-columns: 1fr; }
   .page-nav { margin-bottom: 16px; }
   .history-panel { padding: 22px; border-radius: 26px; }
