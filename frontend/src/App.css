@@ -178,6 +178,7 @@ textarea:focus, select:focus, button:focus-visible, input:focus-visible { border
 h1 { font-size: clamp(48px,8vw,94px); line-height: .92; letter-spacing: -.07em; }
 .subtitle { max-width: 620px; margin-top: 24px; font-size: 20px; line-height: 1.7; }
 .visual-card { display: grid; min-height: 410px; align-content: center; justify-items: center; padding: 42px; border-radius: 38px; background: radial-gradient(circle at 78% 18%, rgba(238,143,120,.16), transparent 24%), rgba(255,255,255,.52); text-align: center; }
+.visual-card .soft-flower { left: -12px; }
 .visual-card h2 { margin: 28px 0 10px; font-size: 28px; }
 .visual-card p { max-width: 360px; }
 .input-section, .result-section { max-width: 1180px; margin-right: auto; margin-left: auto; }

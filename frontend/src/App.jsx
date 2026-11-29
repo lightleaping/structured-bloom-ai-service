@@ -54,7 +54,6 @@ export default function App() {
   const [correction, setCorrection] = useState("");
   const [reflection, setReflection] = useState({ burden_after: 2, helpfulness: 2, next_need: "finish" });
   const [observation, setObservation] = useState("");
-  const [unsafeNow, setUnsafeNow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -78,7 +77,7 @@ export default function App() {
         emotion_labels: [], emotion_free_text: text.slice(0, 80), unsure_emotion: false,
         optional_text: text, energy: Math.max(1, 5 - burden), burden,
         desired_change: desiredChange, available_minutes: availableMinutes,
-        constraints: [], unsafe_now: unsafeNow,
+        constraints: [], unsafe_now: false,
       });
       setSummary(checkin); setSummaryText(checkin.summary || "");
       if (checkin.safety_state === "urgent") {
@@ -143,7 +142,6 @@ export default function App() {
         <div className="time-section added-field"><p className="section-label">현재 부담</p><div className="chip-group">
           {[1, 2, 3, 4].map((value) => <button type="button" className={`chip-button ${burden === value ? "active" : ""}`} key={value} onClick={() => setBurden(value)}>{value === 1 ? "가벼움" : value === 2 ? "조금 있음" : value === 3 ? "큼" : "매우 큼"}</button>)}
         </div></div>
-        <label className="safety-check"><input type="checkbox" checked={unsafeNow} onChange={(event) => setUnsafeNow(event.target.checked)} /> 지금 안전하지 않다고 느껴요</label>
         <button type="button" className="primary-button" onClick={submitCheckin} disabled={busy}>{busy ? "AI가 정리하는 중..." : "AI가 무드 카드 추천하기"}</button>
       </div></section>}
 
@@ -164,7 +162,7 @@ export default function App() {
             {chatState === "corrected" && <p className="chat-confirmed">말해준 내용을 반영해 추천을 다시 골랐어요.</p>}
           </div>
           <div className="mood-result">
-            <StepTitle number="03" title="오늘의 무드 카드" />
+            <StepTitle number="03" title="오늘의 무드 카드" description="먼저 마음을 가라앉히고, 그다음 지금 원하는 방향으로 이어갑니다." />
             <div className="recommendation-tabs" aria-label="추천 행동 선택">{recommendations.map((item, index) => <button type="button" className={activeIndex === index ? "active" : ""} key={item.id} onClick={() => setActiveIndex(index)}>추천 {index + 1}</button>)}</div>
             {active && <div className="mood-card">
               <p className="template-name">{goalLabels[desiredChange]}</p><h3>{active.title}</h3><p className="message">{active.rationale}</p>

@@ -96,9 +96,18 @@ def create_summary(request: CheckInRequest) -> SummaryResponse:
 
 def create_recommendations(request: ConfirmedCheckIn) -> RecommendationsResponse:
     limit = request.available_minutes
+    catalog = list(ACTION_CATALOG[request.desired_change])
+    if request.burden_before >= 3 and request.desired_change != "quiet_rest":
+        grounding = (
+            "두 발을 느끼며 숨 고르기", 3, 1,
+            "두 발을 바닥에 편하게 붙이기",
+            ["발바닥이 닿는 감각 느끼기", "어깨 힘을 천천히 풀기", "편한 속도로 세 번 호흡하기"],
+            "부담이 큰 지금은 생각을 정리하기 전에 현재 감각으로 돌아오는 행동을 먼저 골랐어요.",
+        )
+        catalog = [grounding, *catalog[:2]]
     items = []
     for index, (title, minutes, item_burden, first_action, steps, rationale) in enumerate(
-        ACTION_CATALOG[request.desired_change], start=1
+        catalog, start=1
     ):
         items.append(Recommendation(
             id=f"{request.desired_change}_{index}", title=title,
