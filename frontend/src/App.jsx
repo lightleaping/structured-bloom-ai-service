@@ -39,8 +39,38 @@ function StepTitle({ number, title, description }) {
   return <div className="section-title"><span>{number}</span><div><h2>{title}</h2>{description && <p>{description}</p>}</div></div>;
 }
 
+function readHistory() {
+  try {
+    return JSON.parse(localStorage.getItem("structured-bloom-history-v1") || "[]");
+  } catch {
+    return [];
+  }
+}
+
+function HistoryView({ records, onClear }) {
+  const recent = records.slice(0, 7).reverse();
+  if (!records.length) {
+    return <section className="history-panel empty-history"><StepTitle number="H" title="아직 기록이 없어요" description="작은 행동을 실행하고 기록을 마치면 여기에 변화가 쌓입니다." /></section>;
+  }
+  return <section className="history-panel">
+    <StepTitle number="H" title="나의 작은 변화 기록" description="최근 7회의 실행 전후 부담과 도움 정도를 한눈에 볼 수 있어요." />
+    <div className="history-legend"><span><i className="before-dot" />실행 전 부담</span><span><i className="after-dot" />실행 후 부담</span></div>
+    <div className="history-chart" aria-label="최근 실행 전후 부담 그래프">
+      {recent.map((record) => <div className="history-column" key={record.id}>
+        <div className="bar-area"><span className="history-bar before" style={{ height: `${Math.max(8, record.burdenBefore * 25)}%` }} title={`실행 전 ${record.burdenBefore}/4`} /><span className="history-bar after" style={{ height: `${Math.max(8, record.burdenAfter * 25)}%` }} title={`실행 후 ${record.burdenAfter}/4`} /></div>
+        <small>{new Date(record.createdAt).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" })}</small>
+      </div>)}
+    </div>
+    <div className="history-list">{records.map((record) => <article key={record.id}><div><p className="history-date">{new Date(record.createdAt).toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })}</p><h3>{record.actionTitle}</h3><p>{record.goalLabel} · 도움 {record.helpfulness}/4</p></div><strong>{record.burdenBefore} → {record.burdenAfter}</strong></article>)}</div>
+    <p className="local-note">기록은 서버가 아닌 현재 브라우저에만 저장됩니다.</p>
+    <button type="button" className="clear-history" onClick={onClear}>이 브라우저의 기록 지우기</button>
+  </section>;
+}
+
 export default function App() {
   const [flow, setFlow] = useState(initialWorkflow);
+  const [view, setView] = useState("today");
+  const [historyRecords, setHistoryRecords] = useState(readHistory);
   const [text, setText] = useState("");
   const [availableMinutes, setAvailableMinutes] = useState(10);
   const [desiredChange, setDesiredChange] = useState("quiet_rest");
@@ -105,6 +135,19 @@ export default function App() {
     setBusy(true); setError("");
     try {
       const result = await post("/v2/outcomes", { session_id: summary.session_id, recommendation_id: selected.id, action_status: "completed", ...reflection });
+      const record = {
+        id: `${Date.now()}-${selected.id}`,
+        createdAt: new Date().toISOString(),
+        goal: desiredChange,
+        goalLabel: goalLabels[desiredChange],
+        actionTitle: selected.title,
+        burdenBefore: burden,
+        burdenAfter: reflection.burden_after,
+        helpfulness: reflection.helpfulness,
+      };
+      const nextHistory = [record, ...historyRecords].slice(0, 30);
+      localStorage.setItem("structured-bloom-history-v1", JSON.stringify(nextHistory));
+      setHistoryRecords(nextHistory);
       setObservation(result.observation); setFlow((state) => transition(state, { type: "OUTCOME_RECORDED" }));
     } catch (caught) { setError(caught.message); } finally { setBusy(false); }
   };
@@ -115,6 +158,11 @@ export default function App() {
 
   const [themeClass, flowerClass] = themes[desiredChange];
   const active = recommendations[activeIndex];
+  const clearHistory = () => {
+    if (!window.confirm("이 브라우저에 저장된 기록을 모두 지울까요?")) return;
+    localStorage.removeItem("structured-bloom-history-v1");
+    setHistoryRecords([]);
+  };
 
   return (
     <main className={`page ${themeClass} ${flowerClass}`}>
@@ -128,9 +176,13 @@ export default function App() {
         <div className="visual-card"><Flower /><h2>입력은 가볍게, 추천은 구체적으로.</h2><p>현재 상태와 사용 가능한 시간만 입력하면 지금 가능한 행동을 무드 카드로 구성합니다.</p></div>
       </section>
 
+      <nav className="page-nav" aria-label="서비스 화면"><button type="button" className={view === "today" ? "active" : ""} onClick={() => setView("today")}>오늘의 추천</button><button type="button" className={view === "history" ? "active" : ""} onClick={() => setView("history")}>나의 기록 <span>{historyRecords.length}</span></button></nav>
+
       {error && <p className="request-error" role="alert">{error}</p>}
 
-      {flow.step === "checkin" && <section className="input-section"><div className="input-card">
+      {view === "history" && <HistoryView records={historyRecords} onClear={clearHistory} />}
+
+      {view === "today" && flow.step === "checkin" && <section className="input-section"><div className="input-card">
         <div className="card-heading"><span className="step-badge">01</span><div><h2>오늘의 상태를 적어주세요</h2><p>정리되지 않은 문장이어도 괜찮아요. 가능한 시간과 원하는 변화만 골라주세요.</p></div></div>
         <textarea value={text} onChange={(event) => setText(event.target.value)} maxLength="800" placeholder="예: 오늘 너무 지치고 머리가 복잡해. 쉬어야 하는데 뭘 해야 할지 모르겠어." />
         <div className="time-section"><p className="section-label">사용 가능한 시간</p><div className="chip-group">
@@ -145,7 +197,7 @@ export default function App() {
         <button type="button" className="primary-button" onClick={submitCheckin} disabled={busy}>{busy ? "AI가 정리하는 중..." : "AI가 무드 카드 추천하기"}</button>
       </div></section>}
 
-      <section className="result-section">
+      {view === "today" && <section className="result-section">
         {flow.step === "checkin" && <div className="empty-result"><span>02</span><h2>분석 결과가 여기에 표시됩니다</h2><p>입력 문장을 바탕으로 마음을 이해한 뒤, 오늘 가능한 작은 행동을 추천합니다.</p></div>}
 
         {flow.step === "safety" && <div className="analysis-summary safety-card" role="alert"><StepTitle number="02" title="지금은 일반 활동 제안을 멈춥니다" /><p className="empathy-copy">{summary?.safety_message}</p><div className="contacts"><a href="tel:112">긴급 신고 112</a><a href="tel:119">응급 119</a><a href="tel:109">자살예방 상담전화 109</a></div></div>}
@@ -158,7 +210,7 @@ export default function App() {
             </div>
             {chatState === "question" && <div className="chat-actions"><span>제가 이해한 내용이 맞나요?</span><button type="button" onClick={() => setChatState("confirmed")}>네, 맞아요</button><button type="button" onClick={() => setChatState("editing")}>조금 달라요</button></div>}
             {chatState === "confirmed" && <p className="chat-confirmed">좋아요. 지금 가능한 행동을 아래에 준비했어요.</p>}
-            {chatState === "editing" && <div className="chat-editor"><label>다르게 이해한 부분을 알려주세요<textarea value={correction} onChange={(event) => setCorrection(event.target.value)} placeholder="예: 쉬고 싶은 것보다 머릿속 할 일을 정리하고 싶어요." /></label><div className="chat-goals">{goalOptions.map(([value, label]) => <button type="button" className={`chip-button ${desiredChange === value ? "active" : ""}`} key={value} onClick={() => setDesiredChange(value)}>{label}</button>)}</div><button type="button" className="chat-submit" onClick={applyCorrection} disabled={busy}>{busy ? "반영하는 중..." : "이 내용으로 다시 추천"}</button></div>}
+            {chatState === "editing" && <div className="chat-editor"><label htmlFor="correction">다르게 이해한 부분을 알려주세요</label><textarea id="correction" value={correction} onChange={(event) => setCorrection(event.target.value)} placeholder="예: 쉬고 싶은 것보다 머릿속 할 일을 정리하고 싶어요." /><div className="chat-goals">{goalOptions.map(([value, label]) => <button type="button" className={`chip-button ${desiredChange === value ? "active" : ""}`} key={value} onClick={() => setDesiredChange(value)}>{label}</button>)}</div><button type="button" className="chat-submit" onClick={applyCorrection} disabled={busy}>{busy ? "반영하는 중..." : "이 내용으로 다시 추천"}</button></div>}
             {chatState === "corrected" && <p className="chat-confirmed">말해준 내용을 반영해 추천을 다시 골랐어요.</p>}
           </div>
           <div className="mood-result">
@@ -179,7 +231,7 @@ export default function App() {
         {flow.step === "reflection" && <div className="analysis-summary"><StepTitle number="05" title="실행 후에는 어떤가요?" /><div className="reflection-grid"><label>지금 부담<strong>{reflection.burden_after}/4</strong><input type="range" min="0" max="4" value={reflection.burden_after} onChange={(event) => setReflection((current) => ({ ...current, burden_after: Number(event.target.value) }))} /></label><label>도움 정도<strong>{reflection.helpfulness}/4</strong><input type="range" min="0" max="4" value={reflection.helpfulness} onChange={(event) => setReflection((current) => ({ ...current, helpfulness: Number(event.target.value) }))} /></label></div><label className="next-label">지금 필요한 다음 단계<select value={reflection.next_need} onChange={(event) => setReflection((current) => ({ ...current, next_need: event.target.value }))}><option value="finish">여기서 마치기</option><option value="another_action">다른 행동</option><option value="rest">더 쉬기</option><option value="support">주변 도움 찾기</option></select></label><button className="primary-button" disabled={busy} onClick={submitOutcome}>기록 완료</button></div>}
 
         {flow.step === "complete" && <div className="mood-result complete-result"><Flower /><h2>오늘의 작은 행동을 기록했어요</h2><p>{observation}</p><button type="button" className="select-action" onClick={restart}>다시 시작하기</button></div>}
-      </section>
+      </section>}
       <p className="notice">일상 웰빙을 위한 선택 도구이며 의료적 진단·치료·상담을 제공하지 않습니다.</p>
       <footer className="release-meta">{RELEASE_TAG} · {RELEASE_COMMIT.slice(0, 12)}</footer>
     </main>
