@@ -216,6 +216,7 @@ h1 { font-size: clamp(48px,8vw,94px); line-height: .92; letter-spacing: -.07em; 
 .recommendation-tabs button.active { background: #26231f; color: white; }
 .recommendation-carousel > .mood-card { display: none; }
 .recommendation-carousel > .mood-card.active-card { display: block; }
+.carousel-controls { display: none; }
 .chat-thread { display: grid; grid-template-columns: 38px minmax(0,1fr); gap: 12px; align-items: start; margin-top: 22px; }
 .chat-avatar { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 50%; background: rgba(156,175,148,.22); color: #6f8167; }
 .assistant-bubble { margin: 0; padding: 18px 20px; border-radius: 8px 22px 22px; background: rgba(255,255,255,.72); font-size: 18px; font-weight: 650; line-height: 1.75; }
@@ -279,10 +280,14 @@ h1 { font-size: clamp(48px,8vw,94px); line-height: .92; letter-spacing: -.07em; 
   .input-card, .analysis-summary, .mood-result, .empty-result, .visual-card { padding: 22px; border-radius: 26px; }
   .chat-editor, .chat-actions, .chat-confirmed { margin-left: 0; }
   .recommendation-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .recommendation-tabs::-webkit-scrollbar, .recommendation-carousel::-webkit-scrollbar { display: none; }
+  .recommendation-tabs::-webkit-scrollbar { display: none; }
   .recommendation-tabs button { flex: 0 0 auto; }
-  .recommendation-carousel { display: flex; gap: 14px; margin: 18px -22px 0; padding: 0 22px 8px; overflow-x: auto; scroll-behavior: smooth; scroll-snap-type: x mandatory; scrollbar-width: none; }
-  .recommendation-carousel > .mood-card, .recommendation-carousel > .mood-card.active-card { display: block; flex: 0 0 calc(100% - 16px); margin-top: 0; scroll-snap-align: center; }
+  .recommendation-carousel { margin-top: 18px; touch-action: pan-y; }
+  .recommendation-carousel > .mood-card.active-card { display: block; width: 100%; margin-top: 0; }
+  .carousel-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+  .carousel-controls button { min-width: 82px; padding: 10px 14px; border: 1px solid rgba(45,38,30,.12); border-radius: 999px; background: white; font-weight: 750; }
+  .carousel-controls button:disabled { cursor: default; opacity: .35; }
+  .carousel-controls span { color: #766f64; font-size: 13px; font-weight: 800; }
   .reflection-grid { grid-template-columns: 1fr; }
   .page-nav { margin-bottom: 16px; }
   .history-panel { padding: 22px; border-radius: 26px; }
