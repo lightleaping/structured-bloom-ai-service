@@ -167,7 +167,6 @@ export default function App() {
   };
 
   const [themeClass, flowerClass] = themes[desiredChange];
-  const active = recommendations[activeIndex];
   const clearHistory = () => {
     if (!window.confirm("이 브라우저에 저장된 기록을 모두 지울까요?")) return;
     localStorage.removeItem("structured-bloom-history-v1");
@@ -227,13 +226,13 @@ export default function App() {
             <StepTitle number="03" title="오늘의 무드 카드" description="먼저 마음을 가라앉히고, 그다음 지금 원하는 방향으로 이어갑니다." />
             <div className="recommendation-tabs" aria-label="추천 행동 선택">{recommendations.map((item, index) => <button type="button" className={activeIndex === index ? "active" : ""} aria-pressed={activeIndex === index} key={item.id} onClick={() => showRecommendation(index)}>추천 {index + 1}</button>)}</div>
             <div className="recommendation-carousel" onTouchStart={(event) => { swipeStartX.current = event.touches[0].clientX; }} onTouchEnd={finishSwipe} aria-label="추천 카드를 좌우로 넘겨 선택">
-              {active && <div className="mood-card active-card" key={active.id}>
-                <p className="template-name">{goalLabels[desiredChange]}</p><h3>{active.title}</h3><p className="message">{active.rationale}</p>
-                <div className="meta"><span>소요 시간: {active.estimated_minutes}분</span><span>예상 부담: {active.estimated_burden}/4</span></div>
-                <div className="steps"><strong>추천 루틴</strong><ol>{active.steps.map((step) => <li key={step}>{step}</li>)}</ol></div>
-                <div className="first-action">첫 행동: {active.first_action}</div>
-                <button type="button" className="select-action" onClick={() => choose(active)}>이 행동으로 시작하기</button>
-              </div>}
+              {recommendations.map((item, index) => <div className={`mood-card ${activeIndex === index ? "active-card" : ""}`} key={item.id}>
+                <p className="template-name">추천 {index + 1} · {goalLabels[desiredChange]}</p><h3>{item.title}</h3><p className="message">{item.rationale}</p>
+                <div className="meta"><span>소요 시간: {item.estimated_minutes}분</span><span>예상 부담: {item.estimated_burden}/4</span></div>
+                <div className="steps"><strong>추천 루틴</strong><ol>{item.steps.map((step) => <li key={step}>{step}</li>)}</ol></div>
+                <div className="first-action">첫 행동: {item.first_action}</div>
+                <button type="button" className="select-action" onClick={() => choose(item)}>이 행동으로 시작하기</button>
+              </div>)}
             </div>
             <div className="carousel-controls" aria-label="추천 카드 이동"><button type="button" onClick={() => moveRecommendation(-1)} disabled={activeIndex === 0}>← 이전</button><span>{activeIndex + 1} / {recommendations.length}</span><button type="button" onClick={() => moveRecommendation(1)} disabled={activeIndex === recommendations.length - 1}>다음 →</button></div>
           </div>
