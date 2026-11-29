@@ -123,7 +123,8 @@ export default function App() {
   const applyCorrection = async () => {
     if (!correction.trim()) return;
     setBusy(true); setError("");
-    const correctedSummary = `말해준 내용을 이렇게 반영했어요. “${correction.trim()}” 지금은 ${goalLabels[desiredChange]}를 위한 부담이 적은 행동부터 함께 찾아볼게요.`;
+    const goalParticle = desiredChange === "focus_restart" ? "을" : "를";
+    const correctedSummary = `말해준 내용을 이렇게 반영했어요. “${correction.trim()}” 지금은 ${goalLabels[desiredChange]}${goalParticle} 위한 부담이 적은 행동부터 함께 찾아볼게요.`;
     try {
       const result = await post("/v2/recommendations", recommendationPayload(summary.session_id, correctedSummary));
       setSummaryText(correctedSummary); setRecommendations(result.recommendations); setActiveIndex(0); setChatState("corrected");

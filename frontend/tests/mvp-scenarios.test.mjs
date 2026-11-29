@@ -98,7 +98,7 @@ test("22 정상 흐름은 체크인부터 완료까지 이어진다", () => {
   ]) state = transition(state, event); assert.equal(state.step, "complete");
 });
 test("23 이해 수정 UI와 재추천 동작이 존재한다", () => {
-  assert.match(appSource, /조금 달라요/); assert.match(appSource, /이 내용으로 다시 추천/); assert.match(appSource, /applyCorrection/);
+  assert.match(appSource, /조금 달라요/); assert.match(appSource, /이 내용으로 다시 추천/); assert.match(appSource, /applyCorrection/); assert.match(appSource, /focus_restart" \? "을" : "를"/);
 });
 test("24 추천 카드 전환과 행동 선택 동작이 존재한다", () => {
   assert.match(appSource, /추천 행동 선택/); assert.match(appSource, /setActiveIndex/); assert.match(appSource, /이 행동으로 시작하기/);
