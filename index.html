@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-  <title>Structured Bloom — by sj</title>
-  <meta name="description" content="사용자의 현재 기분과 사용 가능한 시간을 바탕으로 작고 실천 가능한 회복 활동을 추천하는 AI웹융합 과제용 웹 MVP입니다." />
+  <title>Structured Bloom — 작은 행동으로 이어지는 웰빙 서비스</title>
+  <meta name="description" content="복잡한 마음을 정리하고 지금 실행할 수 있는 작은 행동 하나로 연결하는 웰빙 서비스입니다." />
 
   <link rel="stylesheet" href="style.css" />
   <script type="module" src="https://cdn.jsdelivr.net/npm/zero-md@3?register"></script>
@@ -14,10 +14,10 @@
 <body>
   <header class="hero">
     <div class="container">
-      <h1>🌷 Structured Bloom</h1>
+      <h1>Structured Bloom</h1>
       <p class="tagline">
-        현재 기분과 사용 가능한 시간을 바탕으로
-        작고 실천 가능한 회복 활동을 추천하는 AI웹융합 과제용 웹 MVP입니다.
+        복잡한 마음을 정리하고<br />
+        지금 실행할 수 있는 작은 행동 하나로 연결합니다.
       </p>
     </div>
   </header>
@@ -27,53 +27,33 @@
       <img class="screenshot" src="screenshot.png" alt="Structured Bloom 실제 구현 화면 스크린샷" />
 
       <div class="cta">
-        <a class="btn btn-primary" href="app/" target="_blank" rel="noopener">
-          ▶ 실제 구현 페이지
+        <a class="btn btn-primary" href="mvp/" target="_blank" rel="noopener">
+          개선 서비스 사용하기
+        </a>
+
+        <a class="btn btn-secondary" href="app/" target="_blank" rel="noopener">
+          기존 버전 비교
         </a>
 
         <a class="btn btn-secondary"
            href="https://github.com/lightleaping/structured-bloom-ai-service"
            target="_blank"
            rel="noopener">
-          ⌨ Source on GitHub
+          GitHub Repository
         </a>
       </div>
     </section>
 
     <section class="content">
-      <zero-md src="contents.md" no-shadow></zero-md>
+      <zero-md src="README.md" no-shadow></zero-md>
     </section>
 
-    <section id="comments" class="comments">
-      <h2>💬 피드백을 남겨주세요</h2>
-      <p class="comments-note">
-        GitHub 계정으로 로그인하면 프로젝트 소개 페이지의 Discussions에 댓글이 저장됩니다.
-      </p>
-
-      <div class="giscus"></div>
-      <script src="https://giscus.app/client.js"
-        data-repo="lightleaping/structured-bloom-ai-service"
-        data-repo-id="R_kgDOSPzN6A"
-        data-category="Announcements"
-        data-category-id="DIC_kwDOSPzN6M4C79hb"
-        data-mapping="pathname"
-        data-strict="0"
-        data-reactions-enabled="1"
-        data-emit-metadata="0"
-        data-input-position="bottom"
-        data-theme="preferred_color_scheme"
-        data-lang="ko"
-        crossorigin="anonymous"
-        async>
-      </script>
-    </section>
   </main>
 
   <footer>
     <div class="container">
       <p>
-        2026 AI 웹 융합 · Structured Bloom ·
-        <a href="https://aiweb2026.site">aiweb2026.site</a>
+        Structured Bloom · Product, Frontend, Backend, Deployment
       </p>
     </div>
   </footer>
