@@ -14,11 +14,12 @@ test("PWA opens without browser chrome", () => assert.equal(manifest.display, "s
 test("PWA has Korean app identity and theme colors", () => {
   assert.equal(manifest.lang, "ko"); assert.equal(manifest.theme_color, "#f7f1e6"); assert.ok(manifest.name.includes("Structured Bloom"));
 });
-test("PWA exposes a maskable vector icon", () => {
-  assert.ok(manifest.icons.some((icon) => icon.type === "image/svg+xml" && icon.purpose.includes("maskable")));
+test("PWA exposes maskable PNG and vector icons", () => {
+  assert.ok(manifest.icons.some((icon) => icon.type === "image/png" && icon.sizes === "1024x1024" && icon.purpose.includes("maskable")));
+  assert.ok(manifest.icons.some((icon) => icon.type === "image/svg+xml"));
 });
 test("HTML connects manifest and mobile app metadata", () => {
-  assert.match(html, /manifest\.webmanifest/); assert.match(html, /apple-mobile-web-app-capable/); assert.match(html, /theme-color/);
+  assert.match(html, /manifest\.webmanifest/); assert.match(html, /apple-mobile-web-app-capable/); assert.match(html, /apple-touch-icon/); assert.match(html, /theme-color/);
 });
 test("production entry registers the service worker only when supported", () => {
   assert.match(entry, /"serviceWorker" in navigator/); assert.match(entry, /import\.meta\.env\.PROD/); assert.match(entry, /\.\/sw\.js/);
