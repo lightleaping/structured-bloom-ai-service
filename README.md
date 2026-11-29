@@ -1,449 +1,207 @@
-# Structured Bloom
-### Structured AI Web Service
+# Structured Bloom — Wellbeing MVP
 
-**React, FastAPI, OpenAI API, and Pydantic Validation**
+> 사용자가 직접 보고한 현재 상태를 AI의 단정이 아닌 **확인 가능한 가설**로 정리하고, 지금 할 수 있는 작은 행동 하나와 실행 직후 기록까지 연결하는 일상 웰빙 도구입니다.
 
-<p>
-  <img src="https://img.shields.io/badge/Status-Local%20Re--validation%20Complete-2EA44F?style=flat-square" alt="Local Re-validation Complete">
-  <img src="https://img.shields.io/badge/FastAPI-Backend-21AFC4?style=flat-square&logo=fastapi&logoColor=white" alt="FastAPI">
-  <img src="https://img.shields.io/badge/React-Frontend-3561D8?style=flat-square&logo=react&logoColor=white" alt="React">
-  <img src="https://img.shields.io/badge/OpenAI-API-151F32?style=flat-square" alt="OpenAI API">
-</p>
+![Status](https://img.shields.io/badge/status-local%20MVP-f28b6d)
+![Backend](https://img.shields.io/badge/backend-8%2F8%20tests-7d9a78)
+![Frontend](https://img.shields.io/badge/frontend-2%2F2%20tests-7d9a78)
+![Schema](https://img.shields.io/badge/schema-2.0-495a48)
 
-> 사용자의 현재 상태와 사용 가능한 시간을 입력받아
-> OpenAI API가 구조화된 분석·활동 추천을 생성하고,
-> **FastAPI와 Pydantic으로 응답 형식을 검증한 뒤 React UI에 연결하는**
-> AI 웹 서비스 프로젝트입니다.
->
-> **Status: Local Re-validation Complete**
-> 현재 GitHub 코드 기준으로 Backend·Frontend 로컬 실행, OpenAI API 호출, End-to-End 흐름, Production Build, ESLint를 재검증했습니다.
-> Hugging Face 배포 Backend는 별도 Space 저장소에서 운영되는 이전 구현이며, 현재 GitHub Backend와 코드 버전이 다릅니다.
----
+## 30초 요약
 
-## Why This Project
-
-피곤하거나 머리가 복잡한 상황에서는
-현재 상태를 스스로 정리하기도 어렵고,
-막연히 “쉬어야겠다”라고 생각해도 지금 무엇을 하면 좋을지 결정하기 어려울 수 있습니다.
-
-Structured Bloom은 사용자가 현재 상태를 자유롭게 입력하고
-사용 가능한 시간을 선택하면,
-
-```text
-현재 상태 입력
-→ 감정·에너지·상황 정리
-→ 회복 방향 결정
-→ 시간에 맞는 작은 활동 추천
-→ 바로 시작할 첫 행동 제시
-```
-
-까지 하나의 흐름으로 연결하는 것을 목표로 했습니다.
-
-단순히 긴 조언을 생성하는 대신,
-현재 상황에서 실행할 수 있는 작은 행동을 구체적으로 제안하고
-감정·상황·활동·추천 이유를 일정한 구조로 보여주도록 구성했습니다.
-
-이를 서비스 화면에 안정적으로 연결하기 위해
-LLM에는 정해진 JSON 구조의 응답을 요청하고,
-Backend에서 Pydantic으로 응답 형식을 검증한 뒤
-React UI가 각 결과를 정해진 영역에 표시하도록 구현했습니다.
-
-즉, 이 프로젝트의 핵심은
-**사용자의 모호한 현재 상태를 구조화하고,
-지금 실행할 수 있는 작은 선택으로 연결하는 AI 서비스 흐름을 구현하는 것**입니다.
-
----
-
-## Project Overview
-
-| 항목 | 내용 |
+| 질문 | 답 |
 |---|---|
-| **형태** | AI웹융합 과제 |
-| **목표** | 사용자 상태를 구조화하고 실행 가능한 작은 활동을 추천하는 AI 웹 서비스 구현 |
-| **Frontend** | React, JavaScript, CSS, Vite |
-| **Backend** | Python, FastAPI |
-| **LLM** | OpenAI API (`gpt-4o-mini`) |
-| **Validation** | Pydantic |
-| **현재 상태** | GitHub 코드 기준 로컬 재검증 완료 |
-| **현재 검증 범위** | Backend·Frontend 로컬 실행, OpenAI API 호출, End-to-End 흐름, Production Build, ESLint |
-| **별도 확인 사항** | Hugging Face 배포 Backend는 별도 Space 저장소의 이전 구현으로, 현재 GitHub Backend와 코드 버전이 다름 |
+| 어떤 문제를 풀었나? | 사용자의 감정을 AI가 단정하던 기존 흐름을 자기보고·확인·수정 가능한 폐루프로 개선했습니다. |
+| 무엇을 구현했나? | 자기보고 → 가설형 요약 → 행동 3개 → 1개 선택·실행 → 전후 부담·도움 기록 |
+| 안전 경계는? | 진단·치료·효과 보장 표현을 차단하고, 위기 입력에서는 일반 추천을 중단합니다. |
+| 기술은? | React/Vite, FastAPI, Pydantic, pytest, Node test runner |
+| 검증 상태는? | Backend 8/8, Frontend 2/2, Vite production build 통과 |
+| 공개됐나? | 이 개선본은 로컬 MVP입니다. 기존 공개 버전과 HF Space는 변경하지 않았습니다. |
 
----
+## 개선 배경
 
-## Problem → Implementation → Result
+초기 버전은 자유 텍스트를 받아 AI가 감정·에너지·상황을 추론하고 활동 하나를 추천했습니다. 수업 피드백에서 “실제 심리 요소가 들어가면 좋겠다”는 방향을 얻은 뒤, 심리 상태를 더 많이 추론하는 대신 사용자의 자기보고와 수정권을 강화하는 쪽으로 재설계했습니다.
 
-| Problem | Implementation | Current Result |
+ChatGPT 개발 대화에는 초기 아이디어 선정, FastAPI·React 연결, Hugging Face `/analyze` 호출, 한글 출력과 Frontend 오류 해결, 빌드·배포 절차가 남아 있습니다. 이 기록은 문제 해결 과정의 보조 자료로 사용하며, 실제 배포 여부와 코드 계보는 공개 URL·Git commit·bundle hash·API 응답을 별도로 대조했습니다.
+
+## Before → After
+
+| 구분 | 초기 공개 버전 | Wellbeing MVP |
 |---|---|---|
-| LLM 응답 형식이 매번 달라질 수 있음 | Prompt에서 JSON 출력 형식 지정 | Backend에서 JSON 문자열을 구조화 데이터로 변환 |
-| 응답 필드가 예상 형식과 다를 수 있음 | `AnalyzeResponse` Pydantic Schema 적용 | 허용된 필드와 값 형식 검증 |
-| 일부 표현 차이로 Validation이 실패할 수 있음 | `field_validator`로 `중간 → 보통` 정규화 | `burden` 값의 일부 표현 차이 보정 |
-| 사용자 입력이 비어 있거나 너무 길 수 있음 | Frontend 빈 입력 확인 + Backend `Field` Validation | 입력 경계 조건 구성 |
-| API 호출 중 사용자 경험이 끊길 수 있음 | Loading 상태와 오류 Alert 처리 | 요청 상태를 UI에서 구분 |
-| LLM 결과를 화면에서 일관되게 보여줘야 함 | 정해진 응답 필드를 React Component에 연결 | 감정·활동·추천 이유 등을 정해진 UI에 Rendering |
+| 입력 | 자유 텍스트 + 시간 | 감정, 에너지, 부담, 원하는 변화, 시간, 선택 설명 |
+| 상태 해석 | AI가 감정·상황 추론 | 사용자 자기보고를 보존한 가설형 요약 |
+| 사용자 통제 | 결과 확인 중심 | 맞아요 / 수정할래요 / 잘 모르겠어요 |
+| 추천 | 활동 1개 | 시간·부담이 다른 행동 정확히 3개 |
+| 실행 | 첫 행동 표시 | 1개 선택, 단계 실행, 완료 기록 |
+| 측정 | 없음 | 실행 전후 부담·도움·다음 필요 기록 |
+| 안전 | 일반 오류 처리 | 위기 시 일반 추천 중단, 비임상 경계 |
 
----
-
-## System Overview
-
-현재 Repository 코드의 흐름은 다음과 같습니다.
+## 사용자 흐름
 
 ```text
-User Input
-↓
-React
-↓
-POST /analyze
-↓
-FastAPI
-↓
-OpenAI Responses API
-↓
-response.output_text
-↓
-json.loads()
-↓
-Pydantic AnalyzeResponse
-↓
-JSON API Response
-↓
-React Result UI
+사용자 자기보고
+  → 입력에서 이해한 가설형 요약
+  → 사용자의 확인·수정
+  → 작은 행동 정확히 3개
+  → 한 개 선택·실행
+  → 전후 부담과 도움 기록
 ```
 
-현재 Frontend는 사용자 상태와 사용 가능한 시간을 전달합니다.
+위기 표현 또는 `지금 안전하지 않아요`가 선택되면 이 흐름을 중단하고 112·119·109 안내를 표시합니다. 공개 배포 전에는 공식 출처와 문구를 다시 확인해야 합니다.
 
-```json
-{
-  "text": "오늘 너무 지치고 머리가 복잡해.",
-  "available_time": "20min"
-}
-```
+## 단일 기준 소스와 배포 계보
 
-Backend는 OpenAI 응답을 JSON으로 변환한 뒤
-`AnalyzeResponse`를 통해 구조를 검증합니다.
+과거 공개 서비스는 다음 두 계보가 결합된 상태였습니다.
 
----
+| 계층 | 기준 소스 | SHA |
+|---|---|---|
+| 공개 Frontend | GitHub 배포 계보 | `aff0d70fecfe2969421d8895c30985ef497fae98` |
+| 공개 Backend | Hugging Face Space | `f86f4fcb389ade069d6098bde0657c7b1cd2175b` |
 
-## My Role
+두 응답 계약은 `backend/fixtures/`에 분리해 보존했습니다. 이 MVP부터는 이 GitHub 저장소를 단일 기준 소스로 삼아 `frontend/`와 `backend/`를 함께 관리합니다. 실제 호스팅이 분리되더라도 두 서비스는 같은 release tag와 integration commit에서 빌드해야 합니다.
 
-AI웹융합 과제에서 다음 영역을 구성했습니다.
+`GET /version`은 다음을 노출합니다.
 
-- 서비스 아이디어와 사용자 입력 구조
-- React 기반 사용자 화면
-- FastAPI Backend 구조
-- OpenAI API 연결
-- LLM JSON 출력 형식 설계
-- Pydantic Request / Response Schema
-- Frontend와 Backend 연결
-- 결과 화면 Rendering 구조
+- release tag
+- 개선 코드의 release commit
+- schema version
+- 과거 Frontend·Backend 기준 SHA
+- UTC build time
 
-기존 구현을 다시 실행하며 각 코드의 역할을 재확인했고,
-Backend·Frontend 로컬 실행과 OpenAI API 호출, End-to-End 흐름을 직접 재검증했습니다.
-또한 Frontend API URL을 환경별로 분리하고, 수정 후 Build·Lint·실행 결과까지 확인했습니다.
-
----
-
-## Technical Details
-
-<details open>
-<summary><b>01 | Request Validation</b></summary>
-
-<br>
-
-현재 Request Schema:
-
-```python
-class AnalyzeRequest(BaseModel):
-    text: str = Field(..., min_length=1, max_length=800)
-    available_time: Optional[str] = None
-```
-
-사용자의 현재 상태는 1자 이상 800자 이하로 제한합니다.
-
-Frontend에서도 빈 문자열을 먼저 확인하지만,
-Backend에서도 별도의 Validation을 수행합니다.
-
-</details>
-
-<details>
-<summary><b>02 | OpenAI API Flow</b></summary>
-
-<br>
-
-Backend의 `POST /analyze`는 다음 흐름으로 동작합니다.
-
-```text
-AnalyzeRequest
-→ user_context 생성
-→ OpenAI Responses API
-→ response.output_text
-→ json.loads()
-→ AnalyzeResponse
-→ API Response
-```
-
-현재 호출 모델:
-
-```text
-gpt-4o-mini
-```
-
-Prompt에서는 Markdown이나 설명 문장이 아니라
-하나의 JSON 객체만 반환하도록 요청합니다.
-
-현재 구현은 OpenAI의 Structured Output Schema 기능을 직접 사용하는 구조가 아니라,
-**Prompt로 JSON 형식을 요청한 뒤 Pydantic으로 후검증하는 방식**입니다.
-
-</details>
-
-<details>
-<summary><b>03 | Structured Response</b></summary>
-
-<br>
-
-현재 주요 Response 필드:
-
-```text
-emotion
-energy
-situation
-goal
-template
-background
-color_theme
-flower_theme
-
-activity
- ├─ title
- ├─ time
- ├─ burden
- ├─ first_action
- └─ steps
-
-drink
-space
-clothes
-mood_message
-reason
-```
-
-일부 필드는 `Literal`을 이용해 허용값을 제한합니다.
-
-예:
-
-```text
-energy
-→ low / medium / high
-
-goal
-→ quiet_rest
-→ light_reset
-→ focus_restart
-→ outside_refresh
-→ emotional_comfort
-
-burden
-→ 낮음 / 보통 / 높음
-```
-
-`burden`이 `"중간"`으로 반환될 경우
-`field_validator`에서 `"보통"`으로 정규화합니다.
-
-</details>
-
-<details>
-<summary><b>04 | Frontend Flow</b></summary>
-
-<br>
-
-React에서는 다음 상태를 관리합니다.
-
-```text
-text
-availableTime
-result
-loading
-```
-
-요청 흐름:
-
-```text
-사용자 입력
-→ analyzeMood()
-→ POST /analyze
-→ Response 확인
-→ JSON Parsing
-→ setResult()
-→ Result UI Rendering
-```
-
-현재 구현된 UI 처리:
-
-- 빈 입력 확인
-- 사용 가능 시간 선택
-- 요청 중 Loading 상태
-- API 오류 Alert
-- 감정·에너지·상황 표시
-- 추천 활동과 단계 표시
-- 첫 행동과 추천 이유 표시
-- `color_theme`, `flower_theme` 기반 화면 Class 변경
-
-</details>
-
-<details>
-<summary><b>05 | Error Handling</b></summary>
-
-<br>
-
-Backend에서는 현재 두 범주의 오류를 처리합니다.
-
-```text
-JSONDecodeError
-→ AI 응답 JSON 변환 실패
-
-기타 Exception
-→ 분석 중 오류
-```
-
-현재 오류 처리는 기본 수준이며,
-OpenAI API 오류, Pydantic Validation 오류 등을 별도 유형으로 세분화하지는 않았습니다.
-
-Frontend에서는 HTTP Response가 성공 상태가 아니면
-Backend의 `detail` 값을 이용해 오류 메시지를 표시합니다.
-
-</details>
-
----
-
-## Run and Verify
-
-현재 Repository 기준 실행 방법은 다음과 같습니다.
-
-### Backend
-
-```bash
-cd backend
-pip install -r requirements.txt
-uvicorn main:app --reload
-```
-
-환경변수:
-
-```text
-OPENAI_API_KEY=your_api_key
-```
-
-`.env`는 GitHub에 포함하지 않습니다.
-
-### Frontend
-
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-기본 개발 주소:
-
-```text
-http://localhost:5173
-```
-
-현재 GitHub 코드 기준으로 Backend와 Frontend를 로컬에서 다시 실행했고,
-사용자 입력 → React → FastAPI → OpenAI API → FastAPI 응답 → React Rendering까지
-End-to-End 흐름을 직접 재검증했습니다.
-
-Frontend는 Production Build와 ESLint도 통과했으며,
-개발 환경에서는 로컬 FastAPI를, Production Build에서는 기존 Hugging Face Backend를 사용하도록
-API URL을 환경별로 분리했습니다.
-
----
-
-## Project Structure
+## 프로젝트 구조
 
 ```text
 structured-bloom-ai-service/
+├── BASELINE.md
 ├── backend/
+│   ├── fixtures/
+│   ├── tests/test_mvp.py
 │   ├── main.py
-│   └── requirements.txt
+│   ├── requirements.txt
+│   └── requirements-dev.txt
 ├── frontend/
-│   ├── public/
-│   ├── src/
-│   │   ├── App.jsx
-│   │   └── ...
-│   ├── package.json
-│   └── vite.config.js
-├── app/
-├── contents.md
-├── index.html
-├── style.css
-├── screenshot.png
-├── .gitignore
+│   ├── src/App.jsx
+│   ├── src/workflow.js
+│   ├── tests/workflow.test.mjs
+│   └── package.json
 └── README.md
 ```
 
----
+## 로컬 실행
 
-## Current Scope and Limitations
+### 1. Backend
 
-### Current Scope
+Windows PowerShell 기준:
 
-Repository 코드에서 현재 확인되는 범위:
-
-- React 사용자 입력 및 결과 UI
-- FastAPI Backend
-- `GET /`
-- `POST /analyze`
-- OpenAI Responses API 호출
-- `gpt-4o-mini`
-- Prompt 기반 JSON 출력 요청
-- `json.loads()` Parsing
-- Pydantic Request / Response Validation
-- `field_validator`
-- Loading 처리
-- Frontend API 오류 처리
-
-### Limitations
-
-- 현재 Repository에는 자동화 테스트 코드가 없습니다.
-- LLM의 JSON 형식 준수를 Prompt에 의존하며, malformed JSON은 Parsing 오류로 처리됩니다.
-- OpenAI API 호출 오류와 응답 Parsing / Validation 오류가 세분화되어 있지 않습니다.
-- 현재 GitHub Backend의 CORS 허용 Origin은 `http://localhost:5173`으로 제한되어 있습니다.
-- Frontend API URL은 환경변수(`VITE_API_BASE_URL`)로 분리했지만, Production Build의 기본 Backend는 기존 Hugging Face Space를 사용합니다.
-- 현재 GitHub Backend와 Hugging Face에 배포된 Backend는 서로 다른 코드 버전입니다.
-- 현재 확인한 범위에서는 GitHub `main` Push와 Hugging Face Space 배포가 자동으로 동일 버전으로 동기화되지 않습니다.
-- 사용자 계정 기능이 없습니다.
-- 사용자 기록을 저장하는 Database가 없습니다.
-- 의료적 진단이나 치료를 제공하는 서비스가 아닙니다.
-
-### Next Steps
-
-```text
-자동화 API 테스트 추가
-→ OpenAI / Parsing / Validation 오류 처리 세분화
-→ GitHub Backend와 Hugging Face 배포 버전 정합성 검토
-→ 배포 방식 및 동기화 절차 문서화
-→ Dependency 버전 고정 검토
+```powershell
+cd backend
+uv venv .venv
+uv pip install --python .venv\Scripts\python.exe -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
----
+- API 문서: `http://127.0.0.1:8000/docs`
+- 버전: `http://127.0.0.1:8000/version`
 
-## What This Project Demonstrates
+현재 MVP는 검토 가능한 결정론적 fallback을 사용하므로 OpenAI API key 없이 실행할 수 있습니다.
 
-현재 Repository 코드 기준으로 다음 구현 경험을 확인할 수 있습니다.
+### 2. Frontend
 
-- React와 FastAPI를 연결한 AI 웹 서비스 구성 경험
-- OpenAI API를 Backend에서 호출한 경험
-- 자연어 입력을 구조화된 JSON 응답으로 변환하도록 Prompt를 설계한 경험
-- Pydantic을 이용한 Request / Response Validation 경험
-- `Literal`과 `field_validator`를 이용한 응답 범위 제한 경험
-- LLM 응답과 Frontend Rendering 사이에 검증 계층을 둔 경험
-- Loading 및 API 오류 상태를 UI에서 처리한 경험
-- 구현된 코드와 아직 재검증되지 않은 범위를 구분하여 관리한 경험
+새 PowerShell 창에서:
 
----
+```powershell
+cd frontend
+npm ci
+npm test
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:8000'
+npm run dev -- --host 127.0.0.1
+```
+
+- 화면: `http://127.0.0.1:5173`
+
+프로덕션 빌드:
+
+```powershell
+npm run build
+npm run preview
+```
+
+## API
+
+| Method | Path | 역할 |
+|---|---|---|
+| GET | `/version` | 릴리스·스키마·기준선 계보 |
+| POST | `/v2/check-ins/summary` | 자기보고 보존, 가설형 요약 또는 안전 경로 |
+| POST | `/v2/recommendations` | 확인된 요약을 바탕으로 행동 3개 반환 |
+| POST | `/v2/outcomes` | 실행 상태와 전후 부담·도움 기록 |
+
+## 검증 결과
+
+```text
+Backend pytest     8 passed
+Frontend workflow  2 passed
+Vite build          success
+```
+
+검증 항목:
+
+- 공개 HF 응답과 GitHub Backend의 스키마·enum 차이 fixture
+- `/version`의 합성 기준선 및 release metadata
+- 자기보고 값과 감정 출처 보존
+- 에너지·부담·시간 경계값
+- 행동 정확히 3개, 가용 시간 이내, 서로 다른 예상 부담
+- 위기 표현과 직접 안전 선택 시 일반 추천 차단
+- 완료 기록의 필수값과 효과 보장 표현 차단
+- 정상 폐루프와 urgent 상태 전이
+
+## 안전·개인정보 원칙
+
+- 의료적 진단·치료·상담을 제공하지 않습니다.
+- AI 요약은 가설이며 사용자가 확인하거나 수정합니다.
+- 위기 입력에서는 일반 추천을 계속하지 않습니다.
+- 현재 MVP는 계정, 데이터베이스, 장기 심리 프로파일을 만들지 않습니다.
+- 자유 텍스트와 민감정보를 분석 로그에 저장하지 않는 방향을 기본값으로 둡니다.
+
+## 공개 전 남은 과제
+
+- 실제 LLM 구조화 출력과 timeout·429·malformed JSON fallback
+- 운영 CORS allowlist, rate limit, 로그 마스킹
+- 개인정보 안내와 이벤트 보존·삭제 정책
+- 위기 오탐 후 안전 확인·일반 흐름 복귀 UX
+- 공식 도움 정보의 배포 직전 재검증
+- Playwright E2E, 320px, 실기기, 키보드, 스크린리더
+- 의존성 취약점 영향 분석
+- Frontend·Backend 동일 release commit과 tag 검증
+
+## 모바일 앱 방향
+
+첫 단계는 반응형 웹을 기반으로 한 PWA입니다. 기존 React 코드를 재사용하면서 설치, 앱 아이콘, standalone 화면, 안전한 업데이트 경험을 검증할 수 있기 때문입니다. API 응답이나 자유 텍스트는 service worker에 캐시하지 않습니다.
+
+PWA에서 모바일 완료율·설치율·재방문·오류율을 확인한 뒤 스토어 배포가 필요할 때만 Capacitor/TWA를 검토합니다. PWA 또는 Android 패키지는 별도 저장소와 별도 릴리스로 관리할 계획입니다.
+
+## 디자인 방향
+
+제공된 시각 참고 자료에서 다음 요소를 제품 언어로 추출했습니다.
+
+- 따뜻한 크림 배경
+- 코랄과 세이지 그린
+- 튤립의 성장 은유
+- 둥근 카드와 부드러운 그림자
+- 감정·장소·시간을 빠르게 이해할 수 있는 단순 아이콘
+
+참고 이미지는 현재 저장소에 포함하지 않았으며, 실제 제품 자산으로 채택할 때 파일 출처와 사용 권한을 함께 기록합니다.
+
+## 면접에서 설명할 핵심
+
+1. 작동하는 과거 배포를 없애지 않고 두 계보의 합성 기준선을 먼저 복원했습니다.
+2. “심리 요소”를 질환 추정이 아니라 자기보고·확인권·작은 행동·전후 기록으로 번역했습니다.
+3. 위기 경로와 비임상 표현을 기능 요구사항이자 테스트 조건으로 만들었습니다.
+4. Frontend와 Backend를 한 저장소·한 릴리스로 통합해 버전 드리프트를 방지했습니다.
+5. 구현 완료와 공개 운영 준비 완료를 구분하고 남은 위험을 문서화했습니다.
 
 ## Contact
 
 - Developer: 김수진
-- GitHub: https://github.com/lightleaping
+- GitHub: <https://github.com/lightleaping>
 - Email: workingskyroad@gmail.com

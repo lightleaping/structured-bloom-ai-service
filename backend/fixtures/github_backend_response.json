@@ -1,0 +1,7 @@
+{
+  "baseline_sha": "aff0d70fecfe2969421d8895c30985ef497fae98",
+  "response_keys": ["emotion", "energy", "situation", "goal", "template", "background", "color_theme", "flower_theme", "activity", "drink", "space", "clothes", "mood_message", "reason"],
+  "template_values": ["Quiet Rest", "Light Reset", "Focus Restart", "Outside Refresh", "Emotional Comfort"],
+  "flower_theme_values": ["soft_tulip", "yellow_bloom", "blue_stem", "wild_flower", "comfort_petal"],
+  "activity_keys": ["title", "time", "burden", "first_action", "steps"]
+}

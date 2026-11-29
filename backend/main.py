@@ -1,184 +1,182 @@
-import json
 import os
-from typing import List, Literal, Optional
+import re
+from datetime import datetime, timezone
+from typing import Literal
+from uuid import uuid4
 
-from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from openai import OpenAI
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
+FRONTEND_BASELINE_SHA = "aff0d70fecfe2969421d8895c30985ef497fae98"
+BACKEND_BASELINE_SHA = "f86f4fcb389ade069d6098bde0657c7b1cd2175b"
+SCHEMA_VERSION = "2.0"
+RELEASE = os.getenv("RELEASE_TAG", "wellbeing-mvp-local")
+RELEASE_COMMIT_SHA = os.getenv("RELEASE_COMMIT_SHA", "working-tree")
+BUILD_TIME_UTC = os.getenv("BUILD_TIME_UTC", datetime.now(timezone.utc).isoformat())
 
-load_dotenv()
-
-OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
-
-if not OPENAI_API_KEY:
-    raise RuntimeError("OPENAI_API_KEY가 .env 파일에 설정되어 있지 않습니다.")
-
-client = OpenAI(api_key=OPENAI_API_KEY)
-
-app = FastAPI(title="Structured Bloom API")
-
+app = FastAPI(title="Structured Bloom API", version=SCHEMA_VERSION)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+CRISIS_PATTERNS = tuple(re.compile(pattern, re.IGNORECASE) for pattern in (
+    r"죽고\s*싶", r"자살", r"극단적\s*선택", r"목숨을\s*끊",
+    r"살고\s*싶지\s*않", r"나를?\s*해치", r"자해", r"죽겠다",
+))
+FORBIDDEN_CLAIMS = (
+    "우울증", "불안장애", "진단", "치료", "완치", "정상", "비정상",
+    "증상이 호전", "정신건강을 개선", "상담을 대체",
+)
 
-class AnalyzeRequest(BaseModel):
-    text: str = Field(..., min_length=1, max_length=800)
-    available_time: Optional[str] = None
 
+class CheckInRequest(BaseModel):
+    emotion_labels: list[str] = Field(default_factory=list, max_length=3)
+    emotion_free_text: str | None = Field(default=None, max_length=80)
+    unsure_emotion: bool = False
+    optional_text: str | None = Field(default=None, max_length=800)
+    energy: int = Field(ge=1, le=5)
+    burden: int = Field(ge=0, le=4)
+    desired_change: Literal[
+        "quiet_rest", "clear_head", "focus_restart", "move_body", "sort_feelings"
+    ]
+    available_minutes: Literal[5, 10, 20, 30]
+    constraints: list[Literal["indoors", "no_people", "no_screen"]] = Field(default_factory=list)
+    unsafe_now: bool = False
 
-class Activity(BaseModel):
-    title: str
-    time: str
-    burden: Literal["낮음", "보통", "높음"]
-    first_action: str
-    steps: List[str]
-
-    @field_validator("burden", mode="before")
+    @field_validator("emotion_labels")
     @classmethod
-    def normalize_burden(cls, value):
-        if value == "중간":
-            return "보통"
+    def clean_labels(cls, values: list[str]) -> list[str]:
+        cleaned = [value.strip() for value in values if value.strip()]
+        if any(len(value) > 20 for value in cleaned):
+            raise ValueError("감정 단어는 20자 이하여야 합니다.")
+        return list(dict.fromkeys(cleaned))
+
+    @model_validator(mode="after")
+    def require_emotion_source(self):
+        if not (self.emotion_labels or self.emotion_free_text or self.unsure_emotion):
+            raise ValueError("감정 단어, 직접 입력 또는 잘 모르겠음 중 하나가 필요합니다.")
+        return self
+
+
+class SummaryResponse(BaseModel):
+    session_id: str
+    schema_version: Literal["2.0"] = SCHEMA_VERSION
+    summary: str | None
+    suggested_labels: list[str]
+    needs_confirmation: bool
+    safety_state: Literal["normal", "urgent"]
+    safety_message: str | None = None
+    emergency_contacts: list[str] = Field(default_factory=list)
+
+
+class ConfirmedCheckIn(BaseModel):
+    session_id: str
+    summary: str = Field(min_length=1, max_length=500)
+    user_verdict: Literal["confirmed", "edited", "unsure"]
+    emotion_labels: list[str] = Field(default_factory=list, max_length=3)
+    energy: int = Field(ge=1, le=5)
+    burden_before: int = Field(ge=0, le=4)
+    desired_change: Literal[
+        "quiet_rest", "clear_head", "focus_restart", "move_body", "sort_feelings"
+    ]
+    available_minutes: Literal[5, 10, 20, 30]
+    constraints: list[Literal["indoors", "no_people", "no_screen"]] = Field(default_factory=list)
+
+
+class Recommendation(BaseModel):
+    id: str
+    title: str = Field(min_length=1, max_length=80)
+    estimated_minutes: int = Field(ge=1, le=30)
+    estimated_burden: int = Field(ge=0, le=4)
+    first_action: str = Field(min_length=1, max_length=120)
+    steps: list[str] = Field(min_length=2, max_length=4)
+    rationale: str = Field(min_length=1, max_length=180)
+
+    @field_validator("title", "first_action", "rationale")
+    @classmethod
+    def reject_claims(cls, value: str) -> str:
+        if any(term in value for term in FORBIDDEN_CLAIMS):
+            raise ValueError("진단·치료·효과 보장 표현은 사용할 수 없습니다.")
         return value
 
 
-class AnalyzeResponse(BaseModel):
-    emotion: List[str]
-    energy: Literal["low", "medium", "high"]
-    situation: str
-    goal: Literal[
-        "quiet_rest",
-        "light_reset",
-        "focus_restart",
-        "outside_refresh",
-        "emotional_comfort",
+class RecommendationsResponse(BaseModel):
+    session_id: str
+    recommendations: list[Recommendation] = Field(min_length=3, max_length=3)
+    source: Literal["reviewed_fallback"] = "reviewed_fallback"
+
+
+class OutcomeRequest(BaseModel):
+    session_id: str
+    recommendation_id: str
+    action_status: Literal["started", "completed", "later", "skipped"]
+    burden_after: int | None = Field(default=None, ge=0, le=4)
+    helpfulness: int | None = Field(default=None, ge=0, le=4)
+    next_need: Literal["finish", "another_action", "rest", "support"] | None = None
+
+    @model_validator(mode="after")
+    def require_reflection_when_completed(self):
+        if self.action_status == "completed" and (
+            self.burden_after is None or self.helpfulness is None or self.next_need is None
+        ):
+            raise ValueError("완료 기록에는 이후 부담, 도움 정도, 다음 필요가 모두 필요합니다.")
+        return self
+
+
+class OutcomeResponse(BaseModel):
+    session_id: str
+    recorded: bool
+    observation: str
+
+
+def is_urgent(request: CheckInRequest) -> bool:
+    text = " ".join(filter(None, [request.optional_text, request.emotion_free_text]))
+    return request.unsafe_now or any(pattern.search(text) for pattern in CRISIS_PATTERNS)
+
+
+def tentative_summary(request: CheckInRequest) -> str:
+    emotions = ", ".join(request.emotion_labels) or (
+        request.emotion_free_text or "감정을 아직 특정하기 어려운 상태"
+    )
+    goals = {
+        "quiet_rest": "잠깐 쉬기", "clear_head": "머리 비우기",
+        "focus_restart": "다시 집중하기", "move_body": "몸 움직이기",
+        "sort_feelings": "감정 정리하기",
+    }
+    return (
+        f"입력에서 {emotions}을(를) 느끼고, 에너지는 {request.energy}/5, "
+        f"부담은 {request.burden}/4이며 {goals[request.desired_change]}를 원한다고 이해했어요. "
+        "맞는지 직접 확인하거나 수정해 주세요."
+    )
+
+
+def build_recommendations(request: ConfirmedCheckIn) -> list[Recommendation]:
+    limit = request.available_minutes
+    return [
+        Recommendation(
+            id="rec_1", title="눈앞 한 곳만 정리하기", estimated_minutes=min(3, limit),
+            estimated_burden=1, first_action="손이 닿는 물건 하나를 제자리로 옮기기",
+            steps=["물건 하나 고르기", "제자리로 옮기기"],
+            rationale="선택한 시간 안에서 시작 단위를 작게 잡았어요.",
+        ),
+        Recommendation(
+            id="rec_2", title="감각으로 잠깐 전환하기", estimated_minutes=min(5, limit),
+            estimated_burden=2, first_action="주변에서 보이는 것 세 가지를 천천히 찾기",
+            steps=["보이는 것 세 가지 찾기", "들리는 소리 두 가지 알아차리기", "물 한 모금 마시기"],
+            rationale="현재 부담과 가용 시간을 반영한 짧은 전환이에요.",
+        ),
+        Recommendation(
+            id="rec_3", title="다음 한 가지 적어보기", estimated_minutes=min(10, limit),
+            estimated_burden=3, first_action="종이나 메모 앱에 지금 할 일 한 가지 쓰기",
+            steps=["할 일 한 가지 쓰기", "첫 단계를 한 문장으로 줄이기", "가능하면 첫 단계 시작하기"],
+            rationale="사용자가 고른 변화 방향을 구체적인 첫 행동으로 바꿨어요.",
+        ),
     ]
-    template: Literal[
-        "Quiet Rest",
-        "Light Reset",
-        "Focus Restart",
-        "Outside Refresh",
-        "Emotional Comfort",
-    ]
-    background: Literal[
-        "soft_room",
-        "sunny_window",
-        "calm_desk",
-        "outside_walk",
-        "cozy_evening",
-    ]
-    color_theme: Literal[
-        "calm_blue",
-        "soft_beige",
-        "fresh_green",
-        "clear_gray",
-        "warm_pink",
-    ]
-    flower_theme: Literal[
-        "soft_tulip",
-        "yellow_bloom",
-        "blue_stem",
-        "wild_flower",
-        "comfort_petal",
-    ]
-    activity: Activity
-    drink: str
-    space: str
-    clothes: str
-    mood_message: str
-    reason: str
-
-
-SYSTEM_PROMPT = """
-너는 Structured Bloom이라는 AI 기반 무드 도구 웹 서비스의 분석 엔진이다.
-
-서비스 목적:
-- 사용자의 현재 상태 문장을 읽고 감정과 상황을 분석한다.
-- 사용자가 직접 선택한 값은 사용 가능한 시간뿐이다.
-- 나머지 감정 상태, 에너지 수준, 상황 유형, 회복 목표, 활동 유형, 추천 음료, 추천 공간, 옷차림, 템플릿, 배경, 색상 테마, 꽃 테마는 문맥을 바탕으로 자동 추론한다.
-- 의료적 진단이나 심리 상담처럼 말하지 않는다.
-- 사용자가 지금 할 수 있는 작고 구체적인 활동을 추천한다.
-- 과한 조언이 아니라, 감정과 상황을 정리하고 작은 선택을 돕는 부드러운 무드 도구처럼 응답한다.
-
-반드시 아래 필드를 모두 포함한 JSON만 반환한다.
-마크다운, 코드블록, 설명 문장 없이 순수 JSON 객체 하나만 반환한다.
-
-필드 설명:
-- emotion: 감정 상태 배열
-- energy: low, medium, high 중 하나
-- situation: 상황 설명
-- goal: quiet_rest, light_reset, focus_restart, outside_refresh, emotional_comfort 중 하나
-- template: Quiet Rest, Light Reset, Focus Restart, Outside Refresh, Emotional Comfort 중 하나
-- background: soft_room, sunny_window, calm_desk, outside_walk, cozy_evening 중 하나
-- color_theme: calm_blue, soft_beige, fresh_green, clear_gray, warm_pink 중 하나
-- flower_theme: soft_tulip, yellow_bloom, blue_stem, wild_flower, comfort_petal 중 하나
-- activity: title, time, burden, first_action, steps를 포함한 객체
-- drink: 추천 음료
-- space: 추천 공간
-- clothes: 추천 옷차림
-- mood_message: 짧은 무드 메시지
-- reason: 추천 이유
-
-사용 가능한 시간 available_time을 반드시 반영한다.
-예:
-- 5min이면 5분 안에 끝나는 아주 짧은 활동
-- 10min이면 10분 내외 활동
-- 20min이면 20분 내외 활동
-- 30min이면 30분 내외 활동
-- 1hour이면 1시간 내외 활동
-- 2hours이면 2시간 내외 활동
-- half_day이면 반나절 활동
-- any이면 시간 제한이 적은 활동
-
-template과 flower_theme는 다음 기준으로 맞춘다.
-- Quiet Rest: soft_tulip
-- Light Reset: yellow_bloom
-- Focus Restart: blue_stem
-- Outside Refresh: wild_flower
-- Emotional Comfort: comfort_petal
-
-추천 톤:
-- 사용자를 단정하지 않는다.
-- “진단”이라는 표현을 쓰지 않는다.
-- “치료”, “우울증”, “불안장애” 같은 의료적 표현을 피한다.
-- 실행 가능한 첫 행동을 반드시 제안한다.
-- 추천 루틴은 3~5단계로 작성한다.
-
-JSON 예시:
-{
-  "emotion": ["피로", "과부하"],
-  "energy": "low",
-  "situation": "장시간 집중 후 회복 필요",
-  "goal": "quiet_rest",
-  "template": "Quiet Rest",
-  "background": "soft_room",
-  "color_theme": "calm_blue",
-  "flower_theme": "soft_tulip",
-  "activity": {
-    "title": "10분 조용한 회복",
-    "time": "10분",
-    "burden": "낮음",
-    "first_action": "물 한 잔을 마시고 화면에서 잠시 떨어지기",
-    "steps": [
-      "조명을 조금 낮추기",
-      "따뜻한 물이나 차를 준비하기",
-      "10분 동안 눈을 감고 쉬기"
-    ]
-  },
-  "drink": "따뜻한 물",
-  "space": "조용한 방",
-  "clothes": "압박 없는 편한 옷",
-  "mood_message": "지금은 더 하기보다 잠깐 덜어내는 시간이 필요해요.",
-  "reason": "입력에서 피로와 정신적 과부하가 나타났고, 사용 가능한 시간이 짧기 때문에 저자극 회복 활동을 추천했습니다."
-}
-"""
 
 
 @app.get("/")
@@ -186,37 +184,54 @@ def root():
     return {"message": "Structured Bloom API is running"}
 
 
-@app.post("/analyze", response_model=AnalyzeResponse)
-def analyze_mood(request: AnalyzeRequest):
-    user_context = {
-        "text": request.text,
-        "available_time": request.available_time,
+@app.get("/version")
+def version():
+    return {
+        "service": "structured-bloom-api",
+        "release": RELEASE,
+        "release_commit": RELEASE_COMMIT_SHA,
+        "schema_version": SCHEMA_VERSION,
+        "frontend_baseline_sha": FRONTEND_BASELINE_SHA,
+        "backend_baseline_sha": BACKEND_BASELINE_SHA,
+        "built_at": BUILD_TIME_UTC,
     }
 
-    try:
-        response = client.responses.create(
-            model="gpt-4o-mini",
-            input=[
-                {"role": "system", "content": SYSTEM_PROMPT},
-                {
-                    "role": "user",
-                    "content": f"다음 사용자 입력을 분석해 JSON만 반환해줘: {json.dumps(user_context, ensure_ascii=False)}",
-                },
-            ],
-        )
 
-        raw_text = response.output_text
-        parsed = json.loads(raw_text)
-
-        return AnalyzeResponse(**parsed)
-
-    except json.JSONDecodeError:
-        raise HTTPException(
-            status_code=500,
-            detail="AI 응답을 JSON으로 변환하지 못했습니다.",
+@app.post("/v2/check-ins/summary", response_model=SummaryResponse)
+def create_summary(request: CheckInRequest):
+    session_id = str(uuid4())
+    if is_urgent(request):
+        return SummaryResponse(
+            session_id=session_id, summary=None, suggested_labels=[],
+            needs_confirmation=False, safety_state="urgent",
+            safety_message=(
+                "지금은 일반 활동 제안을 멈춥니다. 즉시 위험하면 112 또는 119에 연락하고, "
+                "가능하면 주변의 믿을 수 있는 사람과 함께 있어 주세요. 자살예방 상담전화 109는 24시간 이용할 수 있습니다."
+            ),
+            emergency_contacts=["112", "119", "109"],
         )
-    except Exception as e:
-        raise HTTPException(
-            status_code=500,
-            detail=f"분석 중 오류가 발생했습니다: {str(e)}",
+    return SummaryResponse(
+        session_id=session_id, summary=tentative_summary(request),
+        suggested_labels=request.emotion_labels, needs_confirmation=True,
+        safety_state="normal",
+    )
+
+
+@app.post("/v2/recommendations", response_model=RecommendationsResponse)
+def recommendations(request: ConfirmedCheckIn):
+    items = build_recommendations(request)
+    if len(items) != 3 or any(item.estimated_minutes > request.available_minutes for item in items):
+        raise HTTPException(status_code=422, detail="RECOMMENDATION_INVALID")
+    return RecommendationsResponse(session_id=request.session_id, recommendations=items)
+
+
+@app.post("/v2/outcomes", response_model=OutcomeResponse)
+def outcomes(request: OutcomeRequest):
+    if request.action_status == "completed":
+        observation = (
+            f"실행 후 부담 {request.burden_after}/4, 도움 정도 {request.helpfulness}/4로 기록했어요. "
+            "한 세션의 관찰이며 효과를 판정하지 않습니다."
         )
+    else:
+        observation = f"행동 상태를 {request.action_status}(으)로 기록했어요."
+    return OutcomeResponse(session_id=request.session_id, recorded=True, observation=observation)

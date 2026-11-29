@@ -1,0 +1,7 @@
+{
+  "baseline_sha": "f86f4fcb389ade069d6098bde0657c7b1cd2175b",
+  "response_keys": ["emotion", "energy", "situation", "template", "flower_theme", "color_theme", "activity", "mood_message", "drink", "space", "clothes", "reason"],
+  "template_values": ["soft_reset", "sensory_shift", "gentle_focus", "tiny_action"],
+  "flower_theme_values": ["tulip", "lavender", "daisy", "camellia"],
+  "activity_keys": ["title", "time", "burden", "steps", "first_action"]
+}

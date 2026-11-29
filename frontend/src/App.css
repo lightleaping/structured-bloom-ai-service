@@ -2,6 +2,14 @@
   box-sizing: border-box;
 }
 
+.release-meta {
+  margin: 24px auto 0;
+  color: #6f786a;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
 :root {
   --bg: #f7f1e6;
   --bg-soft: #fbf7ee;

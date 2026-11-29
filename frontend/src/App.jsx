@@ -1,286 +1,147 @@
 import { useState } from "react";
 import "./App.css";
+import { initialWorkflow, transition } from "./workflow.js";
 
-const templateLabels = {
-  "Quiet Rest": "조용한 회복",
-  "Light Reset": "가벼운 전환",
-  "Focus Restart": "다시 집중",
-  "Outside Refresh": "바깥 환기",
-  "Emotional Comfort": "마음 달래기",
-};
-
-const flowerThemeLabels = {
-  soft_tulip: "연한 튤립",
-  yellow_bloom: "작은 노란 꽃",
-  blue_stem: "푸른 줄기 꽃",
-  wild_flower: "바람결 들꽃",
-  comfort_petal: "포근한 꽃잎",
-};
-
-const energyLabels = {
-  low: "낮음",
-  medium: "보통",
-  high: "높음",
-};
-
-const timeOptions = [
-  { value: "5min", label: "5분" },
-  { value: "10min", label: "10분" },
-  { value: "20min", label: "20분" },
-  { value: "30min", label: "30분" },
-  { value: "1hour", label: "1시간" },
-  { value: "2hours", label: "2시간" },
-  { value: "half_day", label: "반나절" },
-  { value: "any", label: "상관없음" },
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+const RELEASE_TAG = import.meta.env.VITE_RELEASE_TAG || "wellbeing-mvp-local";
+const RELEASE_COMMIT = import.meta.env.VITE_RELEASE_COMMIT_SHA || "working-tree";
+const emotions = ["피곤함", "복잡함", "답답함", "차분함", "의욕 있음"];
+const goals = [
+  ["quiet_rest", "쉬기"], ["clear_head", "머리 비우기"],
+  ["focus_restart", "다시 집중"], ["move_body", "몸 움직이기"],
+  ["sort_feelings", "감정 정리"],
 ];
 
-function App() {
-  const [text, setText] = useState("");
-  const [availableTime, setAvailableTime] = useState("20min");
-  const [result, setResult] = useState(null);
-  const [loading, setLoading] = useState(false);
+async function post(path, body) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  });
+  if (!response.ok) throw new Error("요청을 처리하지 못했어요. 입력을 유지했으니 다시 시도해 주세요.");
+  return response.json();
+}
 
-  const analyzeMood = async () => {
-    if (!text.trim()) {
-      alert("지금 상태를 한 문장 이상 입력해주세요.");
-      return;
-    }
-
-    setLoading(true);
-    setResult(null);
-
-    const API_BASE_URL =
-      import.meta.env.VITE_API_BASE_URL ||
-      "https://skyleaping-structured-bloom-api.hf.space";
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/analyze`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          text,
-          available_time: availableTime,
-        }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.detail || "분석 요청에 실패했습니다.");
-      }
-
-      const data = await response.json();
-      setResult(data);
-      
-    } catch (error) {
-      alert(error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const themeClass = result ? `theme-${result.color_theme}` : "theme-default";
-  const flowerClass = result
-    ? `flower-${result.flower_theme}`
-    : "flower-default";
-
+function Scale({ label, value, max, onChange }) {
   return (
-    <main className={`page ${themeClass} ${flowerClass}`}>
-      <section className="hero">
-        <div className="hero-copy">
-          <p className="eyebrow">mood tools · soft systems · quiet build</p>
-          <h1>Structured Bloom</h1>
-          <p className="subtitle">
-            감정과 상황을 정리해 오늘 할 수 있는 작은 회복 행동을 추천합니다.
-          </p>
-
-          <div className="hero-points">
-            <span>AI 감정·상황 분석</span>
-            <span>시간 기반 추천</span>
-            <span>무드 카드 자동 구성</span>
-          </div>
-        </div>
-
-        <div className="visual-card">
-          <div className="soft-flower" aria-hidden="true">
-            <span className="petal petal-1"></span>
-            <span className="petal petal-2"></span>
-            <span className="petal petal-3"></span>
-            <span className="stem"></span>
-            <span className="leaf leaf-1"></span>
-            <span className="leaf leaf-2"></span>
-          </div>
-
-          <h2>입력은 가볍게, 추천은 구체적으로.</h2>
-          <p>
-            현재 상태와 사용 가능한 시간만 입력하면 AI가 감정, 상황, 추천
-            활동을 카드로 구성합니다.
-          </p>
-        </div>
-      </section>
-
-      <section className="input-section">
-        <div className="input-card">
-          <div className="card-heading">
-            <span className="step-badge">01</span>
-            <div>
-              <h2>오늘의 상태를 적어주세요</h2>
-              <p>
-                정리되지 않은 문장이어도 괜찮아요. 시간만 선택하면 나머지는
-                AI가 자동으로 정리합니다.
-              </p>
-            </div>
-          </div>
-
-          <textarea
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            placeholder="예: 오늘 너무 지치고 머리가 복잡해. 쉬어야 하는데 뭘 해야 할지 모르겠어."
-          />
-
-          <div className="time-section">
-            <p className="section-label">사용 가능한 시간</p>
-            <div className="chip-group">
-              {timeOptions.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  className={`chip-button ${
-                    availableTime === option.value ? "active" : ""
-                  }`}
-                  onClick={() => setAvailableTime(option.value)}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="primary-button"
-            onClick={analyzeMood}
-            disabled={loading}
-          >
-            {loading ? "AI가 정리하는 중..." : "AI가 무드 카드 추천하기"}
-          </button>
-        </div>
-      </section>
-
-      <section className="result-section">
-        {!result && (
-          <div className="empty-result">
-            <span>02</span>
-            <h2>분석 결과가 여기에 표시됩니다</h2>
-            <p>
-              현재 상태를 입력하면 AI가 감정, 에너지, 상황을 정리하고 오늘의
-              무드 카드를 구성합니다.
-            </p>
-          </div>
-        )}
-
-        {result && (
-          <>
-            <div className="analysis-summary">
-              <div className="section-title">
-                <span>02</span>
-                <div>
-                  <h2>AI가 정리한 오늘의 상태</h2>
-                  <p>입력 문장을 바탕으로 현재 상태를 간단히 요약했습니다.</p>
-                </div>
-              </div>
-
-              <div className="summary-grid">
-                <div>
-                  <strong>감정 상태</strong>
-                  <p>{result.emotion.join(" · ")}</p>
-                </div>
-
-                <div>
-                  <strong>에너지</strong>
-                  <p>{energyLabels[result.energy] || result.energy}</p>
-                </div>
-
-                <div>
-                  <strong>상황</strong>
-                  <p>{result.situation}</p>
-                </div>
-
-                <div>
-                  <strong>추천 방향</strong>
-                  <p>
-                    {templateLabels[result.template] || result.template} ·{" "}
-                    {flowerThemeLabels[result.flower_theme] || "꽃 테마"}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="mood-result">
-              <div className="section-title">
-                <span>03</span>
-                <div>
-                  <h2>오늘의 무드 카드</h2>
-                  <p>
-                    시간과 상태에 맞춰 바로 실행할 수 있는 작은 행동을
-                    추천합니다.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mood-card">
-                <div className="mood-card-top">
-                  <p className="template-name">
-                    {templateLabels[result.template] || result.template}
-                  </p>
-                  <h3>{result.activity.title}</h3>
-                  <p className="message">{result.mood_message}</p>
-                </div>
-
-                <div className="meta">
-                  <span>소요 시간: {result.activity.time}</span>
-                  <span>부담감: {result.activity.burden}</span>
-                </div>
-
-                <div className="small-choices">
-                  <p>
-                    <strong>마실 것</strong>
-                    <span>{result.drink}</span>
-                  </p>
-
-                  <p>
-                    <strong>공간</strong>
-                    <span>{result.space}</span>
-                  </p>
-
-                  <p>
-                    <strong>옷차림</strong>
-                    <span>{result.clothes}</span>
-                  </p>
-                </div>
-
-                <div className="steps">
-                  <strong>추천 루틴</strong>
-                  <ol>
-                    {result.activity.steps.map((step, index) => (
-                      <li key={index}>{step}</li>
-                    ))}
-                  </ol>
-                </div>
-
-                <div className="first-action">
-                  첫 행동: {result.activity.first_action}
-                </div>
-
-                <p className="reason">{result.reason}</p>
-              </div>
-            </div>
-          </>
-        )}
-      </section>
-    </main>
+    <fieldset className="scale">
+      <legend>{label}: {value}/{max}</legend>
+      <input aria-label={label} type="range" min="0" max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} />
+    </fieldset>
   );
 }
 
-export default App;
+export default function App() {
+  const [flow, setFlow] = useState(initialWorkflow);
+  const [form, setForm] = useState({
+    emotion_labels: ["피곤함"], emotion_free_text: "", unsure_emotion: false,
+    optional_text: "", energy: 2, burden: 2, desired_change: "quiet_rest",
+    available_minutes: 10, constraints: [], unsafe_now: false,
+  });
+  const [summary, setSummary] = useState(null);
+  const [summaryText, setSummaryText] = useState("");
+  const [recommendations, setRecommendations] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [reflection, setReflection] = useState({ burden_after: 2, helpfulness: 2, next_need: "finish" });
+  const [observation, setObservation] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const update = (key, value) => setForm((current) => ({ ...current, [key]: value }));
+  const toggleEmotion = (label) => update(
+    "emotion_labels",
+    form.emotion_labels.includes(label)
+      ? form.emotion_labels.filter((item) => item !== label)
+      : [...form.emotion_labels, label].slice(0, 3),
+  );
+
+  const submitCheckin = async () => {
+    setBusy(true); setError("");
+    try {
+      const data = await post("/v2/check-ins/summary", { ...form, emotion_free_text: form.emotion_free_text || null, optional_text: form.optional_text || null });
+      setSummary(data); setSummaryText(data.summary || "");
+      setFlow((state) => transition(state, { type: "SUMMARY_RECEIVED", safetyState: data.safety_state }));
+    } catch (e) { setError(e.message); } finally { setBusy(false); }
+  };
+
+  const confirmSummary = async (verdict) => {
+    setBusy(true); setError("");
+    try {
+      const data = await post("/v2/recommendations", {
+        session_id: summary.session_id, summary: summaryText,
+        user_verdict: verdict, emotion_labels: form.emotion_labels,
+        energy: form.energy, burden_before: form.burden,
+        desired_change: form.desired_change, available_minutes: form.available_minutes,
+        constraints: form.constraints,
+      });
+      setRecommendations(data.recommendations);
+      setFlow((state) => transition(state, { type: "SUMMARY_CONFIRMED" }));
+    } catch (e) { setError(e.message); } finally { setBusy(false); }
+  };
+
+  const choose = (item) => { setSelected(item); setFlow((state) => transition(state, { type: "ACTION_SELECTED" })); };
+  const completeAction = () => setFlow((state) => transition(state, { type: "ACTION_COMPLETED" }));
+  const submitOutcome = async () => {
+    setBusy(true); setError("");
+    try {
+      const data = await post("/v2/outcomes", {
+        session_id: summary.session_id, recommendation_id: selected.id,
+        action_status: "completed", ...reflection,
+      });
+      setObservation(data.observation);
+      setFlow((state) => transition(state, { type: "OUTCOME_RECORDED" }));
+    } catch (e) { setError(e.message); } finally { setBusy(false); }
+  };
+
+  return (
+    <main className="page">
+      <header className="hero">
+        <p className="eyebrow">내 상태 체크인 · AI 정리 보조 · 작은 행동</p>
+        <h1>Structured Bloom</h1>
+        <p>내가 고른 상태를 바탕으로 지금 가능한 작은 행동을 제안합니다.</p>
+        <p className="notice">일상 웰빙을 위한 선택 도구이며 의료적 진단·치료·상담을 제공하지 않습니다.</p>
+      </header>
+      {error && <p role="alert" className="error">{error}</p>}
+
+      {flow.step === "checkin" && <section className="panel">
+        <h2>1. 지금 상태를 직접 알려주세요</h2>
+        <fieldset><legend>감정 단어 (최대 3개)</legend><div className="chips">
+          {emotions.map((item) => <button type="button" aria-pressed={form.emotion_labels.includes(item)} key={item} onClick={() => toggleEmotion(item)}>{item}</button>)}
+        </div></fieldset>
+        <label>직접 입력<input value={form.emotion_free_text} maxLength="80" onChange={(e) => update("emotion_free_text", e.target.value)} /></label>
+        <label className="check"><input type="checkbox" checked={form.unsure_emotion} onChange={(e) => update("unsure_emotion", e.target.checked)} /> 감정을 잘 모르겠어요</label>
+        <Scale label="에너지" value={form.energy} max={5} onChange={(value) => update("energy", Math.max(1, value))} />
+        <Scale label="현재 부담" value={form.burden} max={4} onChange={(value) => update("burden", value)} />
+        <label>원하는 변화<select value={form.desired_change} onChange={(e) => update("desired_change", e.target.value)}>{goals.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+        <label>가용 시간<select value={form.available_minutes} onChange={(e) => update("available_minutes", Number(e.target.value))}>{[5, 10, 20, 30].map((n) => <option key={n} value={n}>{n}분</option>)}</select></label>
+        <label>선택 설명<textarea value={form.optional_text} maxLength="800" onChange={(e) => update("optional_text", e.target.value)} placeholder="원한다면 지금 상황을 덧붙여 주세요." /></label>
+        <label className="check safety-check"><input type="checkbox" checked={form.unsafe_now} onChange={(e) => update("unsafe_now", e.target.checked)} /> 지금 안전하지 않다고 느껴요</label>
+        <button className="primary" disabled={busy} onClick={submitCheckin}>{busy ? "확인 중…" : "내 입력으로 요약 만들기"}</button>
+      </section>}
+
+      {flow.step === "safety" && <section className="panel safety" role="alert">
+        <h2>지금은 일반 활동 제안을 멈춥니다</h2><p>{summary.safety_message}</p>
+        <div className="contacts"><a href="tel:112">긴급 신고 112</a><a href="tel:119">응급 119</a><a href="tel:109">자살예방 상담전화 109</a></div>
+      </section>}
+
+      {flow.step === "summary" && <section className="panel">
+        <h2>2. 제가 이렇게 이해했어요</h2><p>AI의 가설입니다. 사용자 입력이 원본이며 직접 고칠 수 있어요.</p>
+        <label>요약 확인·수정<textarea value={summaryText} maxLength="500" onChange={(e) => setSummaryText(e.target.value)} /></label>
+        <div className="actions"><button disabled={busy} onClick={() => confirmSummary("confirmed")}>맞아요</button><button disabled={busy} onClick={() => confirmSummary("edited")}>수정한 내용으로 계속</button><button disabled={busy} onClick={() => confirmSummary("unsure")}>잘 모르겠어요</button></div>
+      </section>}
+
+      {flow.step === "recommendations" && <section className="panel">
+        <h2>3. 작은 행동 하나를 골라보세요</h2><div className="cards">
+          {recommendations.map((item) => <article key={item.id}><h3>{item.title}</h3><p>{item.estimated_minutes}분 · 예상 부담 {item.estimated_burden}/4</p><p><strong>첫 행동:</strong> {item.first_action}</p><p>{item.rationale}</p><button onClick={() => choose(item)}>이 행동 선택</button></article>)}
+        </div>
+      </section>}
+
+      {flow.step === "action" && <section className="panel"><h2>4. 선택한 행동</h2><h3>{selected.title}</h3><p className="first">{selected.first_action}</p><ol>{selected.steps.map((step) => <li key={step}>{step}</li>)}</ol><button className="primary" onClick={completeAction}>실행 기록 남기기</button></section>}
+
+      {flow.step === "reflection" && <section className="panel"><h2>5. 실행 직후 기록</h2><Scale label="지금 부담" value={reflection.burden_after} max={4} onChange={(value) => setReflection((v) => ({ ...v, burden_after: value }))} /><Scale label="도움 정도" value={reflection.helpfulness} max={4} onChange={(value) => setReflection((v) => ({ ...v, helpfulness: value }))} /><label>지금 필요한 다음 단계<select value={reflection.next_need} onChange={(e) => setReflection((v) => ({ ...v, next_need: e.target.value }))}><option value="finish">여기서 마치기</option><option value="another_action">다른 행동</option><option value="rest">더 쉬기</option><option value="support">주변 도움 찾기</option></select></label><button className="primary" disabled={busy} onClick={submitOutcome}>기록 완료</button></section>}
+
+      {flow.step === "complete" && <section className="panel complete"><h2>기록을 마쳤어요</h2><p>{observation}</p></section>}
+      <footer className="release-meta" aria-label="릴리스 정보">
+        {RELEASE_TAG} · {RELEASE_COMMIT.slice(0, 12)}
+      </footer>
+    </main>
+  );
+}
