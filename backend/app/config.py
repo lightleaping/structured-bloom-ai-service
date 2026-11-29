@@ -11,7 +11,8 @@ BUILD_TIME_UTC = os.getenv("BUILD_TIME_UTC", datetime.now(timezone.utc).isoforma
 ALLOWED_ORIGINS = tuple(
     origin.strip()
     for origin in os.getenv(
-        "ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+        "ALLOWED_ORIGINS",
+        "https://s23.aiweb2026.site,http://localhost:5173,http://127.0.0.1:5173",
     ).split(",")
     if origin.strip()
 )

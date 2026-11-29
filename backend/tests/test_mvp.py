@@ -56,6 +56,21 @@ def test_version_exposes_composite_baseline():
     assert data["schema_version"] == "2.0"
 
 
+def test_legacy_analyze_contract_remains_compatible():
+    response = client.post("/analyze", json={
+        "text": "오늘 조금 피곤해서 쉬고 싶어요.",
+        "available_time": "5min",
+    })
+    assert response.status_code == 200
+    data = response.json()
+    assert set(data) == {
+        "emotion", "energy", "situation", "template", "flower_theme",
+        "color_theme", "activity", "mood_message", "drink", "space",
+        "clothes", "reason",
+    }
+    assert set(data["activity"]) == {"title", "time", "burden", "steps", "first_action"}
+
+
 def test_self_report_is_preserved_in_tentative_summary():
     response = client.post("/v2/check-ins/summary", json=normal_checkin())
     assert response.status_code == 200

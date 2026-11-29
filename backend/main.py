@@ -8,6 +8,7 @@ from app.config import (
     SCHEMA_VERSION,
     version_payload,
 )
+from app.legacy import AnalyzeRequest, analyze_legacy, client
 from app.models import (
     CheckInRequest,
     ConfirmedCheckIn,
@@ -36,6 +37,25 @@ def root():
 @app.get("/version")
 def version():
     return version_payload()
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "openai_enabled": bool(client)}
+
+
+@app.post("/analyze")
+def analyze(request: AnalyzeRequest):
+    return analyze_legacy(request)
+
+
+@app.post("/recommend")
+def recommend(request: AnalyzeRequest):
+    result = analyze_legacy(request)
+    return {
+        "recommendation": f"추천 활동: {result['activity']['title']}\n이유: {result['reason']}",
+        "source": "openai_or_fallback",
+    }
 
 
 @app.post("/v2/check-ins/summary", response_model=SummaryResponse)
