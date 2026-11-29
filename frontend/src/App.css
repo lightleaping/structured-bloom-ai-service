@@ -178,7 +178,7 @@ textarea:focus, select:focus, button:focus-visible, input:focus-visible { border
 h1 { font-size: clamp(48px,8vw,94px); line-height: .92; letter-spacing: -.07em; }
 .subtitle { max-width: 620px; margin-top: 24px; font-size: 20px; line-height: 1.7; }
 .visual-card { display: grid; min-height: 390px; align-content: center; justify-items: center; padding: 40px; border-radius: 38px; background: radial-gradient(circle at 78% 18%, rgba(238,143,120,.16), transparent 24%), rgba(255,255,255,.52); text-align: center; }
-.visual-card-content { display: grid; width: 100%; max-width: 420px; justify-items: center; margin: auto; text-align: center; }
+.visual-card-content { display: grid; width: 100%; max-width: 420px; justify-self: center; justify-items: center; margin: 0; text-align: center; }
 .visual-card .soft-flower { left: 0; margin-right: auto; margin-left: auto; }
 .visual-card h2 { width: 100%; margin: 28px auto 10px; font-size: 28px; text-align: center; }
 .visual-card p { width: 100%; max-width: 360px; margin-right: auto; margin-left: auto; text-align: center; }
