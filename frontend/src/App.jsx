@@ -49,11 +49,15 @@ function readHistory() {
 
 function HistoryView({ records, onClear }) {
   const recent = records.slice(0, 7).reverse();
+  const header = <div className="history-header">
+    <StepTitle number="H" title={records.length ? "나의 작은 변화 기록" : "아직 기록이 없어요"} description={records.length ? "최근 7회의 실행 전후 부담과 도움 정도를 한눈에 볼 수 있어요." : "작은 행동을 실행하고 기록을 마치면 여기에 변화가 쌓입니다."} />
+    <button type="button" className="clear-history" onClick={onClear} disabled={!records.length}>브라우저 기록 초기화</button>
+  </div>;
   if (!records.length) {
-    return <section className="history-panel empty-history"><StepTitle number="H" title="아직 기록이 없어요" description="작은 행동을 실행하고 기록을 마치면 여기에 변화가 쌓입니다." /></section>;
+    return <section className="history-panel empty-history">{header}</section>;
   }
   return <section className="history-panel">
-    <StepTitle number="H" title="나의 작은 변화 기록" description="최근 7회의 실행 전후 부담과 도움 정도를 한눈에 볼 수 있어요." />
+    {header}
     <div className="history-legend"><span><i className="before-dot" />실행 전 부담</span><span><i className="after-dot" />실행 후 부담</span></div>
     <div className="history-chart" aria-label="최근 실행 전후 부담 그래프">
       {recent.map((record) => <div className="history-column" key={record.id}>
@@ -63,7 +67,6 @@ function HistoryView({ records, onClear }) {
     </div>
     <div className="history-list">{records.map((record) => <article key={record.id}><div><p className="history-date">{new Date(record.createdAt).toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" })}</p><h3>{record.actionTitle}</h3><p>{record.goalLabel} · 도움 {record.helpfulness}/4</p></div><strong>{record.burdenBefore} → {record.burdenAfter}</strong></article>)}</div>
     <p className="local-note">기록은 서버가 아닌 현재 브라우저에만 저장됩니다.</p>
-    <button type="button" className="clear-history" onClick={onClear}>이 브라우저의 기록 지우기</button>
   </section>;
 }
 

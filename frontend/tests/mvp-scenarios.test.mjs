@@ -5,6 +5,7 @@ import { initialWorkflow, transition } from "../src/workflow.js";
 
 const API = process.env.MVP_API_BASE_URL || "https://skyleaping-structured-bloom-api.hf.space";
 const appSource = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+const cssSource = await readFile(new URL("../src/App.css", import.meta.url), "utf8");
 
 const baseCheckin = {
   emotion_labels: [], emotion_free_text: "마음이 복잡해요", unsure_emotion: false,
@@ -119,5 +120,5 @@ test("28 기록은 현재 브라우저에 최대 30개만 저장한다", () => {
 });
 test("29 기록 그래프는 최근 7회만 표시한다", () => assert.match(appSource, /records\.slice\(0, 7\)\.reverse\(\)/));
 test("30 기록 삭제와 다시 시작 기능이 모두 존재한다", () => {
-  assert.match(appSource, /localStorage\.removeItem\("structured-bloom-history-v1"\)/); assert.match(appSource, /다시 시작하기/); assert.match(appSource, /const restart/);
+  assert.match(appSource, /localStorage\.removeItem\("structured-bloom-history-v1"\)/); assert.match(appSource, /브라우저 기록 초기화/); assert.match(appSource, /다시 시작하기/); assert.match(appSource, /const restart/); assert.match(cssSource, /\.history-panel \{ overflow-x: hidden; overflow-y: auto/);
 });
