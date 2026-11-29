@@ -110,4 +110,4 @@ npm run build
 
 ## Contact
 
-[GitHub](https://github.com/lightleaping) · [Email](mailto:workingskyroad@gmail.com)
+[GitHub](https://github.com/lightleaping) · [Email] workingskyroad@gmail.com
