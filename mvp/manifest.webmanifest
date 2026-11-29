@@ -1,0 +1,21 @@
+{
+  "name": "Structured Bloom · 오늘의 작은 행동",
+  "short_name": "Structured Bloom",
+  "description": "감정과 상황을 정리해 지금 가능한 작은 회복 행동을 제안합니다.",
+  "lang": "ko",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f7f1e6",
+  "theme_color": "#f7f1e6",
+  "categories": ["lifestyle", "productivity"],
+  "icons": [
+    {
+      "src": "./app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
