@@ -200,10 +200,10 @@ export default function App() {
         <div className="time-section"><p className="section-label">사용 가능한 시간</p><div className="chip-group">
           {timeOptions.map(([value, label]) => <button type="button" className={`chip-button ${availableMinutes === value ? "active" : ""}`} key={value} onClick={() => setAvailableMinutes(value)}>{label}</button>)}
         </div></div>
-        <div className="time-section added-field"><p className="section-label">지금 원하는 변화</p><div className="chip-group">
+        <div className="time-section added-field goal-section"><p className="section-label">지금 원하는 변화</p><div className="chip-group">
           {goalOptions.map(([value, label]) => <button type="button" className={`chip-button ${desiredChange === value ? "active" : ""}`} key={value} onClick={() => setDesiredChange(value)}>{label}</button>)}
         </div></div>
-        <div className="time-section added-field"><p className="section-label">현재 부담</p><div className="chip-group">
+        <div className="time-section added-field burden-section"><p className="section-label">현재 부담</p><div className="chip-group">
           {[1, 2, 3, 4].map((value) => <button type="button" className={`chip-button ${burden === value ? "active" : ""}`} key={value} onClick={() => setBurden(value)}>{value === 1 ? "가벼움" : value === 2 ? "조금 있음" : value === 3 ? "큼" : "매우 큼"}</button>)}
         </div></div>
         <button type="button" className="primary-button" onClick={submitCheckin} disabled={busy}>{busy ? "AI가 정리하는 중..." : "AI가 무드 카드 추천하기"}</button>

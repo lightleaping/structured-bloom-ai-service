@@ -277,17 +277,37 @@ h1 { font-size: clamp(48px,8vw,94px); line-height: .92; letter-spacing: -.07em; 
   .experience-deck { display: flex; width: 100%; height: calc(100dvh - 74px); gap: 16px; overflow-x: auto; overflow-y: hidden; scroll-behavior: smooth; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
   .experience-deck::-webkit-scrollbar { display: none; }
   .intro-screen { display: block; }
-  .intro-screen, .input-section, .history-panel, .result-section > * { width: 100%; height: 100%; min-width: 100%; flex: 0 0 100%; overflow-x: hidden; overflow-y: auto; scroll-snap-align: start; scroll-snap-stop: always; overscroll-behavior-y: contain; }
-  .intro-screen, .input-section, .result-section > *, .history-panel { padding: 2px 2px 22px; }
+  .intro-screen, .input-section, .history-panel, .result-section > * { width: 100%; height: 100%; min-width: 100%; flex: 0 0 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; }
+  .intro-screen, .input-section, .result-section > *, .history-panel { padding: 2px; }
   .result-section { display: contents; }
   .empty-result { display: none; }
   .notice { margin: 8px 0 0; font-size: 11px; line-height: 1.35; }
   .release-meta { display: none; }
-  .hero { gap: 28px; }
-  .intro-screen .hero { margin-bottom: 18px; }
-  h1 { font-size: 48px; }
-  .subtitle { font-size: 16px; }
-  .input-card, .analysis-summary, .mood-result, .empty-result, .visual-card { padding: 22px; border-radius: 26px; }
+  .hero { gap: 12px; }
+  .intro-screen .hero { margin-bottom: 10px; }
+  .hero-copy { padding: 4px 2px; }
+  .eyebrow { margin-bottom: 8px; font-size: 10px; }
+  h1 { font-size: 40px; }
+  .subtitle { margin-top: 12px; font-size: 14px; line-height: 1.5; }
+  .hero-points { gap: 6px; margin-top: 12px; }
+  .hero-points span { padding: 7px 9px; font-size: 11px; }
+  .visual-card { min-height: 250px; padding: 16px; border-radius: 24px; }
+  .visual-card .soft-flower { transform: scale(.7); }
+  .visual-card h2 { margin-top: 4px; font-size: 21px; }
+  .visual-card p { margin-top: 6px; font-size: 13px; line-height: 1.55; }
+  .page-nav { min-height: 48px; margin-bottom: 0; padding: 4px; }
+  .page-nav button { padding: 9px 12px; }
+  .input-card, .analysis-summary, .mood-result, .empty-result { padding: 16px; border-radius: 24px; }
+  .card-heading { gap: 10px; }
+  .card-heading h2, .section-title h2, .empty-result h2 { font-size: 21px; }
+  .card-heading p, .section-title p { font-size: 13px; line-height: 1.45; }
+  .input-card > textarea { min-height: 104px; margin: 12px 0; padding: 14px; border-radius: 16px; font-size: 14px; }
+  .section-label { margin-bottom: 7px; font-size: 13px; }
+  .time-section.added-field { margin-top: 11px; }
+  .input-card .chip-group { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .input-card .goal-section .chip-group { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .input-card .chip-button { padding: 8px 5px; font-size: 12px; }
+  .primary-button { margin-top: 13px; padding: 13px 16px; }
   .chat-editor, .chat-actions, .chat-confirmed { margin-left: 0; }
   .chat-thread { grid-template-columns: 32px minmax(0, 1fr); gap: 10px; }
   .chat-avatar { width: 32px; height: 32px; }
@@ -298,11 +318,24 @@ h1 { font-size: clamp(48px,8vw,94px); line-height: .92; letter-spacing: -.07em; 
   .recommendation-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .recommendation-tabs::-webkit-scrollbar { display: none; }
   .recommendation-tabs button { flex: 0 0 auto; }
-  .recommendation-carousel { margin-top: 18px; touch-action: pan-y; }
+  .mood-result > .section-title { gap: 9px; margin-bottom: 14px; }
+  .mood-result > .section-title p { margin-top: 4px; }
+  .recommendation-tabs { margin-top: 12px; }
+  .recommendation-tabs button { padding: 7px 11px; font-size: 12px; }
+  .recommendation-carousel { margin-top: 12px; touch-action: pan-y; }
   .recommendation-carousel > .mood-card { display: none; }
-  .recommendation-carousel > .mood-card.active-card { display: block; width: 100%; margin-top: 0; }
-  .carousel-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
-  .carousel-controls button { min-width: 82px; padding: 10px 14px; border: 1px solid rgba(45,38,30,.12); border-radius: 999px; background: white; font-weight: 750; }
+  .recommendation-carousel > .mood-card.active-card { display: block; width: 100%; margin-top: 0; padding: 18px; border-radius: 22px; }
+  .active-card .template-name { margin-bottom: 9px; padding: 5px 9px; font-size: 11px; }
+  .active-card h3 { font-size: 25px; }
+  .active-card .message { margin-top: 9px; font-size: 14px; line-height: 1.5; }
+  .active-card .meta { margin: 12px 0; }
+  .active-card .meta span { padding: 6px 9px; font-size: 11px; }
+  .active-card .steps { margin-top: 12px; font-size: 13px; line-height: 1.5; }
+  .active-card .steps ol { margin-top: 5px; }
+  .active-card .first-action { margin: 12px 0 0; padding: 11px 12px; border-radius: 15px; font-size: 13px; line-height: 1.45; }
+  .active-card .select-action { margin-top: 11px; padding: 11px 14px; }
+  .carousel-controls { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .carousel-controls button { min-width: 74px; padding: 8px 12px; border: 1px solid rgba(45,38,30,.12); border-radius: 999px; background: white; font-weight: 750; }
   .carousel-controls button:disabled { cursor: default; opacity: .35; }
   .carousel-controls span { color: #766f64; font-size: 13px; font-weight: 800; }
   .reflection-grid { grid-template-columns: 1fr; }
