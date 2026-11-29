@@ -1,4 +1,4 @@
-const CACHE_NAME = "structured-bloom-mvp-v1";
+const CACHE_NAME = "structured-bloom-mvp-v7-1";
 const APP_SHELL = ["./", "./index.html", "./manifest.webmanifest", "./app-icon.svg", "./app-icon-1024.png"];
 
 self.addEventListener("install", (event) => {
@@ -18,15 +18,19 @@ self.addEventListener("fetch", (event) => {
   const requestUrl = new URL(event.request.url);
   if (event.request.method !== "GET" || requestUrl.origin !== self.location.origin) return;
 
-  if (event.request.mode === "navigate") {
+  const isFreshAsset = event.request.mode === "navigate"
+    || requestUrl.pathname.endsWith(".js")
+    || requestUrl.pathname.endsWith(".css");
+
+  if (isFreshAsset) {
     event.respondWith(
       fetch(event.request)
         .then((response) => {
           const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request.mode === "navigate" ? "./index.html" : event.request, copy));
           return response;
         })
-        .catch(() => caches.match("./index.html")),
+        .catch(() => event.request.mode === "navigate" ? caches.match("./index.html") : caches.match(event.request)),
     );
     return;
   }
