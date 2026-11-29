@@ -1,130 +1,139 @@
-# Structured Bloom — Wellbeing MVP
+# Structured Bloom
 
-> 사용자가 직접 보고한 현재 상태를 AI의 단정이 아닌 **확인 가능한 가설**로 정리하고, 지금 할 수 있는 작은 행동 하나와 실행 직후 기록까지 연결하는 일상 웰빙 도구입니다.
+### 사용자의 자기보고를 작은 행동으로 연결하는 웰빙 체크인 서비스
 
-![Status](https://img.shields.io/badge/status-local%20MVP-f28b6d)
-![Backend](https://img.shields.io/badge/backend-8%2F8%20tests-7d9a78)
-![Frontend](https://img.shields.io/badge/frontend-2%2F2%20tests-7d9a78)
-![Schema](https://img.shields.io/badge/schema-2.0-495a48)
+> 사용자가 직접 선택한 현재 상태를 확인 가능한 요약으로 정리하고, 지금 실행할 수 있는 작은 행동 하나와 실행 직후 기록까지 연결합니다.
 
-## 30초 요약
+**Status:** Local MVP · Backend 8/8 · Frontend 2/2 · Production build passed
 
-| 질문 | 답 |
+## 프로젝트·운영 정보
+
+| 항목 | 내용 |
 |---|---|
-| 어떤 문제를 풀었나? | 사용자의 감정을 AI가 단정하던 기존 흐름을 자기보고·확인·수정 가능한 폐루프로 개선했습니다. |
-| 무엇을 구현했나? | 자기보고 → 가설형 요약 → 행동 3개 → 1개 선택·실행 → 전후 부담·도움 기록 |
-| 안전 경계는? | 진단·치료·효과 보장 표현을 차단하고, 위기 입력에서는 일반 추천을 중단합니다. |
-| 기술은? | React/Vite, FastAPI, Pydantic, pytest, Node test runner |
-| 검증 상태는? | Backend 8/8, Frontend 2/2, Vite production build 통과 |
-| 공개됐나? | 이 개선본은 로컬 MVP입니다. 기존 공개 버전과 HF Space는 변경하지 않았습니다. |
+| 형태 | AI 웹융합 수업에서 시작한 개인 구현 프로젝트 |
+| 담당 | 문제 정의, 사용자 흐름, React Frontend, FastAPI Backend, AI API 연결, 배포·검증 |
+| 최초 공개 배포 | 2026년 6월 Git 계보에서 확인 |
+| 현재 공개 상태 | 2026-11-29 기준 Frontend·Backend HTTP 200 및 핵심 추천 요청 재확인 |
+| 서비스 | [기존 공개 버전](https://s23.aiweb2026.site/app/) |
+| 개선 MVP | 이 저장소의 통합 Frontend·Backend, 로컬 검증 완료 |
+| 실제 사용자 | 수업에서 동급생이 공개본을 사용했다는 회고 기록이 있으나 정확한 인원·완료율 로그는 없음 |
+| 개선 계기 | 사용 경험과 교수 피드백을 바탕으로 자기보고·확인·실행·회고 흐름으로 재설계 |
 
-## 개선 배경
+정확한 사용자 수와 트래픽을 추정해 적지 않았습니다. 대신 공개 URL, 배포 계보, bundle hash, API 응답, 테스트 결과처럼 다시 확인할 수 있는 증거를 구분해 기록했습니다.
 
-초기 버전은 자유 텍스트를 받아 AI가 감정·에너지·상황을 추론하고 활동 하나를 추천했습니다. 수업 피드백에서 “실제 심리 요소가 들어가면 좋겠다”는 방향을 얻은 뒤, 심리 상태를 더 많이 추론하는 대신 사용자의 자기보고와 수정권을 강화하는 쪽으로 재설계했습니다.
+## 이 프로젝트에서 보여주는 것
 
-ChatGPT 개발 대화에는 초기 아이디어 선정, FastAPI·React 연결, Hugging Face `/analyze` 호출, 한글 출력과 Frontend 오류 해결, 빌드·배포 절차가 남아 있습니다. 이 기록은 문제 해결 과정의 보조 자료로 사용하며, 실제 배포 여부와 코드 계보는 공개 URL·Git commit·bundle hash·API 응답을 별도로 대조했습니다.
+- 사용자 피드백을 기능 추가가 아닌 **문제 재정의**로 연결한 과정
+- AI의 상태 단정 대신 사용자의 선택·확인·수정권을 보존한 설계
+- Frontend와 Backend를 하나의 릴리스로 통합한 버전 관리
+- 안전 경계를 제품 요구사항과 자동화 테스트로 만든 경험
+- 구현 완료, 검증 완료, 공개 전 남은 위험을 구분한 문서화
 
-## Before → After
+## 사용자 문제
 
-| 구분 | 초기 공개 버전 | Wellbeing MVP |
-|---|---|---|
-| 입력 | 자유 텍스트 + 시간 | 감정, 에너지, 부담, 원하는 변화, 시간, 선택 설명 |
-| 상태 해석 | AI가 감정·상황 추론 | 사용자 자기보고를 보존한 가설형 요약 |
-| 사용자 통제 | 결과 확인 중심 | 맞아요 / 수정할래요 / 잘 모르겠어요 |
-| 추천 | 활동 1개 | 시간·부담이 다른 행동 정확히 3개 |
-| 실행 | 첫 행동 표시 | 1개 선택, 단계 실행, 완료 기록 |
-| 측정 | 없음 | 실행 전후 부담·도움·다음 필요 기록 |
-| 안전 | 일반 오류 처리 | 위기 시 일반 추천 중단, 비임상 경계 |
+피곤하거나 생각이 복잡할 때는 긴 조언보다 지금 할 수 있는 작은 선택이 필요합니다. 초기 버전은 자유 텍스트에서 AI가 감정과 상황을 추론해 활동 하나를 추천했습니다. 그러나 이 방식에는 세 가지 문제가 있었습니다.
 
-## 사용자 흐름
+| 문제 | 사용자에게 생길 수 있는 경험 |
+|---|---|
+| AI가 감정을 확정함 | 사용자의 실제 상태와 다른 결과를 받아도 수정하기 어려움 |
+| 추천이 한 번에 끝남 | 제안이 실제 행동과 기록으로 이어졌는지 알 수 없음 |
+| 안전 경계가 약함 | 위기 표현에도 일반 활동을 계속 추천할 위험 |
 
-```text
-사용자 자기보고
-  → 입력에서 이해한 가설형 요약
-  → 사용자의 확인·수정
-  → 작은 행동 정확히 3개
-  → 한 개 선택·실행
-  → 전후 부담과 도움 기록
-```
+수업 피드백의 “심리 요소”를 질환 추정이나 점수화로 해석하지 않고, 사용자가 자신의 상태를 직접 표현하고 결과를 확인할 수 있는 폐루프로 재설계했습니다.
 
-위기 표현 또는 `지금 안전하지 않아요`가 선택되면 이 흐름을 중단하고 112·119·109 안내를 표시합니다. 공개 배포 전에는 공식 출처와 문구를 다시 확인해야 합니다.
-
-## 단일 기준 소스와 배포 계보
-
-과거 공개 서비스는 다음 두 계보가 결합된 상태였습니다.
-
-| 계층 | 기준 소스 | SHA |
-|---|---|---|
-| 공개 Frontend | GitHub 배포 계보 | `aff0d70fecfe2969421d8895c30985ef497fae98` |
-| 공개 Backend | Hugging Face Space | `f86f4fcb389ade069d6098bde0657c7b1cd2175b` |
-
-두 응답 계약은 `backend/fixtures/`에 분리해 보존했습니다. 이 MVP부터는 이 GitHub 저장소를 단일 기준 소스로 삼아 `frontend/`와 `backend/`를 함께 관리합니다. 실제 호스팅이 분리되더라도 두 서비스는 같은 release tag와 integration commit에서 빌드해야 합니다.
-
-`GET /version`은 다음을 노출합니다.
-
-- release tag
-- 개선 코드의 release commit
-- schema version
-- 과거 Frontend·Backend 기준 SHA
-- UTC build time
-
-## 프로젝트 구조
+## 개선한 사용자 흐름
 
 ```text
-structured-bloom-ai-service/
-├── BASELINE.md
-├── backend/
-│   ├── fixtures/
-│   ├── tests/test_mvp.py
-│   ├── main.py
-│   ├── requirements.txt
-│   └── requirements-dev.txt
-├── frontend/
-│   ├── src/App.jsx
-│   ├── src/workflow.js
-│   ├── tests/workflow.test.mjs
-│   └── package.json
-└── README.md
+현재 상태 자기보고
+→ 입력을 바탕으로 한 가설형 요약
+→ 사용자의 확인·수정
+→ 시간과 부담이 다른 행동 3개
+→ 한 개 선택·실행
+→ 실행 직후 부담·도움·다음 필요 기록
 ```
 
-## 로컬 실행
+### Before → After
 
-### 1. Backend
+| 구분 | 초기 공개 버전 | 현재 MVP |
+|---|---|---|
+| 상태 입력 | 자유 텍스트 + 시간 | 감정, 에너지, 부담, 원하는 변화, 시간 |
+| AI 역할 | 감정·상황 추론 | 자기보고를 정리한 가설 제시 |
+| 사용자 통제 | 결과 확인 | 확인·수정·보류 |
+| 추천 | 활동 1개 | 예상 시간·부담이 다른 행동 3개 |
+| 실행 연결 | 첫 행동 표시 | 선택·단계 실행·완료 기록 |
+| 피드백 | 없음 | 전후 부담·도움·다음 필요 |
+| 안전 | 기본 오류 처리 | 위기 입력 시 일반 추천 중단 |
 
-Windows PowerShell 기준:
+## 사용자 반응을 다음 제품 가설로 바꾼 과정
 
-```powershell
-cd backend
-uv venv .venv
-uv pip install --python .venv\Scripts\python.exe -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pytest -q
-.\.venv\Scripts\python.exe -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
+```text
+공개 웹 서비스 사용
+→ “실제 심리 요소가 필요하다”는 피드백
+→ AI가 더 많이 추론하는 방향을 보류
+→ 사용자가 직접 상태를 선택하고 수정하는 MVP 설계
+→ 행동 선택·완료·전후 기록을 핵심 행동으로 정의
+→ 로컬 테스트와 제한 파일럿 준비
 ```
 
-- API 문서: `http://127.0.0.1:8000/docs`
-- 버전: `http://127.0.0.1:8000/version`
+다음 검증에서는 단순 화면 방문보다 `체크인 완료 → 행동 선택 → 실행 기록 완료`를 핵심 퍼널로 봅니다. 반복 이용을 판단하려면 익명 이벤트 정책과 실제 사용자 파일럿이 먼저 필요하므로, 현재 README에는 재방문이나 효과 수치를 주장하지 않습니다.
 
-현재 MVP는 검토 가능한 결정론적 fallback을 사용하므로 OpenAI API key 없이 실행할 수 있습니다.
+## 핵심 제품 판단
 
-### 2. Frontend
+### 1. 사용자의 입력이 원본이다
 
-새 PowerShell 창에서:
+AI 요약은 “이렇게 이해했어요”라는 가설로만 제시합니다. 사용자는 `맞아요`, `수정할래요`, `잘 모르겠어요` 중 하나를 선택할 수 있습니다.
 
-```powershell
-cd frontend
-npm ci
-npm test
-$env:VITE_API_BASE_URL = 'http://127.0.0.1:8000'
-npm run dev -- --host 127.0.0.1
-```
+### 2. 추천보다 선택 가능성이 중요하다
 
-- 화면: `http://127.0.0.1:5173`
+행동을 정확히 3개로 제한하고 예상 시간과 부담을 함께 보여줍니다. 사용자가 하나를 직접 고르고, 실행하지 않거나 중단할 수 있습니다.
 
-프로덕션 빌드:
+### 3. 효과를 과장하지 않는다
 
-```powershell
-npm run build
-npm run preview
+실행 전후 기록은 그 순간의 제품 유용성을 확인하기 위한 것입니다. 치료 효과, 증상 완화, 정신건강 개선을 주장하지 않습니다.
+
+### 4. 위험한 상황에서는 추천을 멈춘다
+
+위기 표현 또는 `지금 안전하지 않아요` 선택 시 일반 요약과 행동을 반환하지 않고 안전 안내로 전환합니다.
+
+## 구현 범위
+
+| Layer | 구현 |
+|---|---|
+| Frontend | React, Vite, 자기보고 5단계 UI, 정상·안전 상태 전이 |
+| Backend | FastAPI, Pydantic v2 schema, 요약·추천·outcome API |
+| Validation | 입력 경계, 금지 표현, 행동 수·시간·부담 검증 |
+| Safety | 위기 fixture, 직접 안전 선택, 일반 추천 차단 |
+| Versioning | 동일 release commit, schema, 과거 기준 SHA를 `/version`에 노출 |
+| Tests | pytest 8개, Frontend workflow 2개 |
+
+현재 행동 생성은 안전 경계와 UX를 먼저 검증하기 위한 결정론적 fallback입니다. 실제 LLM 연결은 구조화 출력과 장애 fallback이 준비된 뒤 진행합니다.
+
+## 기술을 선택한 이유
+
+| 선택 | 이유 |
+|---|---|
+| React + Vite | 상태 전이가 많은 체크인 흐름을 작은 UI 단계로 빠르게 실험하고 모바일 웹으로 확장하기 위해 선택 |
+| FastAPI + Pydantic | 입력·응답 계약과 경계값을 API schema와 validation으로 명시하기 위해 선택 |
+| 결정론적 fallback | LLM 품질보다 사용자 흐름과 안전 규칙을 먼저 반복 검증하기 위해 사용 |
+| 하나의 저장소·릴리스 | 과거 Frontend와 HF Backend의 버전 드리프트를 다시 만들지 않기 위해 통합 |
+| pytest + Node test runner | 정상 흐름뿐 아니라 위기·경계·잘못된 상태 전이를 자동으로 재검증하기 위해 선택 |
+
+## 시스템 구조
+
+```text
+React Frontend
+  → POST /v2/check-ins/summary
+  → 사용자 확인·수정
+  → POST /v2/recommendations
+  → 행동 선택·실행
+  → POST /v2/outcomes
+  → 전후 기록
+
+FastAPI Backend
+  → Pydantic validation
+  → Safety boundary
+  → Deterministic recommendation fallback
+  → Version metadata
 ```
 
 ## API
@@ -138,70 +147,100 @@ npm run preview
 
 ## 검증 결과
 
-```text
-Backend pytest     8 passed
-Frontend workflow  2 passed
-Vite build          success
+| 검증 | 결과 |
+|---|---|
+| Backend pytest | 8/8 passed |
+| Frontend workflow | 2/2 passed |
+| Vite production build | passed |
+| 위기 입력 일반 추천 차단 | passed |
+| 행동 정확히 3개·가용 시간 이내 | passed |
+| 사용자 수정 요약 반영 | passed |
+| 완료 기록 필수값·효과 표현 제한 | passed |
+
+테스트는 정상 흐름뿐 아니라 경계값, 스키마 차이, 위기 흐름, 잘못된 상태 전이를 포함합니다.
+
+## 과거 배포에서 단일 기준 소스로
+
+초기 공개 서비스는 GitHub Frontend와 별도 Hugging Face Backend가 서로 다른 계보로 운영됐습니다.
+
+| 계층 | 보존 기준 |
+|---|---|
+| 공개 Frontend | `aff0d70fecfe2969421d8895c30985ef497fae98` |
+| 공개 HF Backend | `f86f4fcb389ade069d6098bde0657c7b1cd2175b` |
+
+현재 공개 서비스는 그대로 보존했습니다. 개선본부터는 이 저장소의 `frontend/`와 `backend/`를 하나의 release commit과 tag로 함께 관리합니다. 실제 호스팅이 분리되어도 두 배포본의 버전은 같아야 합니다.
+
+## 실행 방법
+
+### Backend
+
+```powershell
+cd backend
+uv venv .venv
+uv pip install --python .venv\Scripts\python.exe -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-검증 항목:
+- API docs: `http://127.0.0.1:8000/docs`
+- Version: `http://127.0.0.1:8000/version`
 
-- 공개 HF 응답과 GitHub Backend의 스키마·enum 차이 fixture
-- `/version`의 합성 기준선 및 release metadata
-- 자기보고 값과 감정 출처 보존
-- 에너지·부담·시간 경계값
-- 행동 정확히 3개, 가용 시간 이내, 서로 다른 예상 부담
-- 위기 표현과 직접 안전 선택 시 일반 추천 차단
-- 완료 기록의 필수값과 효과 보장 표현 차단
-- 정상 폐루프와 urgent 상태 전이
+### Frontend
 
-## 안전·개인정보 원칙
+```powershell
+cd frontend
+npm ci
+npm test
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:8000'
+npm run dev
+```
 
-- 의료적 진단·치료·상담을 제공하지 않습니다.
-- AI 요약은 가설이며 사용자가 확인하거나 수정합니다.
-- 위기 입력에서는 일반 추천을 계속하지 않습니다.
-- 현재 MVP는 계정, 데이터베이스, 장기 심리 프로파일을 만들지 않습니다.
-- 자유 텍스트와 민감정보를 분석 로그에 저장하지 않는 방향을 기본값으로 둡니다.
+- Local UI: `http://localhost:5173`
+
+Production build:
+
+```powershell
+npm run build
+```
+
+## 프로젝트 구조
+
+```text
+structured-bloom-ai-service/
+├── BASELINE.md
+├── backend/
+│   ├── fixtures/
+│   ├── tests/test_mvp.py
+│   ├── main.py
+│   └── requirements*.txt
+├── frontend/
+│   ├── src/App.jsx
+│   ├── src/workflow.js
+│   ├── tests/workflow.test.mjs
+│   └── package.json
+└── README.md
+```
 
 ## 공개 전 남은 과제
 
 - 실제 LLM 구조화 출력과 timeout·429·malformed JSON fallback
 - 운영 CORS allowlist, rate limit, 로그 마스킹
-- 개인정보 안내와 이벤트 보존·삭제 정책
-- 위기 오탐 후 안전 확인·일반 흐름 복귀 UX
+- 개인정보 안내와 데이터 보존·삭제 정책
+- 위기 오탐 후 안전 확인·일반 흐름 복귀
 - 공식 도움 정보의 배포 직전 재검증
-- Playwright E2E, 320px, 실기기, 키보드, 스크린리더
-- 의존성 취약점 영향 분석
-- Frontend·Backend 동일 release commit과 tag 검증
+- 브라우저 E2E, 320px, 키보드, 스크린리더
+- Frontend·Backend 동일 릴리스의 스테이징 검증과 롤백 훈련
 
-## 모바일 앱 방향
+## 모바일 확장
 
-첫 단계는 반응형 웹을 기반으로 한 PWA입니다. 기존 React 코드를 재사용하면서 설치, 앱 아이콘, standalone 화면, 안전한 업데이트 경험을 검증할 수 있기 때문입니다. API 응답이나 자유 텍스트는 service worker에 캐시하지 않습니다.
+첫 모바일 경로는 반응형 웹 기반 PWA입니다. 기존 React 코드를 재사용하면서 홈 화면 설치, standalone UI, 안전한 업데이트 경험을 낮은 비용으로 검증할 수 있습니다. API 응답과 자유 텍스트는 service worker에 캐시하지 않습니다.
 
-PWA에서 모바일 완료율·설치율·재방문·오류율을 확인한 뒤 스토어 배포가 필요할 때만 Capacitor/TWA를 검토합니다. PWA 또는 Android 패키지는 별도 저장소와 별도 릴리스로 관리할 계획입니다.
+PWA의 모바일 완료율·설치율·재방문·오류율을 확인한 뒤 스토어 배포 필요성이 확인되면 Android 패키징을 별도 저장소에서 진행합니다.
 
-## 디자인 방향
+## 기술 스택
 
-제공된 시각 참고 자료에서 다음 요소를 제품 언어로 추출했습니다.
-
-- 따뜻한 크림 배경
-- 코랄과 세이지 그린
-- 튤립의 성장 은유
-- 둥근 카드와 부드러운 그림자
-- 감정·장소·시간을 빠르게 이해할 수 있는 단순 아이콘
-
-참고 이미지는 현재 저장소에 포함하지 않았으며, 실제 제품 자산으로 채택할 때 파일 출처와 사용 권한을 함께 기록합니다.
-
-## 면접에서 설명할 핵심
-
-1. 작동하는 과거 배포를 없애지 않고 두 계보의 합성 기준선을 먼저 복원했습니다.
-2. “심리 요소”를 질환 추정이 아니라 자기보고·확인권·작은 행동·전후 기록으로 번역했습니다.
-3. 위기 경로와 비임상 표현을 기능 요구사항이자 테스트 조건으로 만들었습니다.
-4. Frontend와 Backend를 한 저장소·한 릴리스로 통합해 버전 드리프트를 방지했습니다.
-5. 구현 완료와 공개 운영 준비 완료를 구분하고 남은 위험을 문서화했습니다.
+`React` · `JavaScript` · `Vite` · `FastAPI` · `Pydantic` · `pytest` · `Node Test Runner`
 
 ## Contact
 
-- Developer: 김수진
-- GitHub: <https://github.com/lightleaping>
-- Email: workingskyroad@gmail.com
+[GitHub · lightleaping](https://github.com/lightleaping) · [workingskyroad@gmail.com](mailto:workingskyroad@gmail.com)
