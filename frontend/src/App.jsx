@@ -188,7 +188,7 @@ export default function App() {
           <p className="subtitle">감정과 상황을 정리해 오늘 할 수 있는 작은 회복 행동을 추천합니다.</p>
           <div className="hero-points"><span>AI 감정·상황 이해</span><span>시간 기반 추천</span><span>작은 행동 기록</span></div>
         </div>
-        <div className="visual-card"><Flower /><h2>입력은 가볍게, 추천은 구체적으로.</h2><p>현재 상태와 사용 가능한 시간만 입력하면 지금 가능한 행동을 무드 카드로 구성합니다.</p></div>
+        <div className="visual-card"><div className="visual-card-content"><Flower /><h2>입력은 가볍게, 추천은 구체적으로.</h2><p>현재 상태와 사용 가능한 시간만 입력하면 지금 가능한 행동을 무드 카드로 구성합니다.</p></div></div>
       </section>
 
       <nav className="page-nav" aria-label="서비스 화면"><button type="button" className={view === "today" ? "active" : ""} onClick={() => setView("today")}>오늘의 추천</button><button type="button" className={view === "history" ? "active" : ""} onClick={() => setView("history")}>나의 기록 <span>{historyRecords.length}</span></button></nav>
