@@ -45,6 +45,9 @@ test("03 기본 선택은 10분·잠깐 쉬기·부담 2다", () => {
 test("04 네 가지 시간 선택지를 제공한다", () => assert.match(appSource, /\[5, "5분"\].*\[10, "10분"\].*\[20, "20분"\].*\[30, "30분"\]/s));
 test("05 다섯 가지 변화 목표를 제공한다", () => assert.equal((appSource.match(/\["(?:quiet_rest|clear_head|focus_restart|move_body|sort_feelings)"/g) || []).length >= 5, true));
 test("06 네 단계 부담 선택지를 제공한다", () => assert.match(appSource, /\[1, 2, 3, 4\]\.map/));
+test("06-1 감정을 최대 3개 선택하거나 잘 모르겠음을 고를 수 있다", () => {
+  assert.match(appSource, /const emotionOptions/); assert.match(appSource, /current\.length < 3/); assert.match(appSource, /잘 모르겠어요/); assert.match(appSource, /emotion_labels: emotionLabels/);
+});
 
 test("07 정상 체크인은 공감 요약과 확인 상태를 반환한다", async () => {
   const value = await summary(); assert.equal(value.safety_state, "normal"); assert.equal(value.needs_confirmation, true); assert.ok(value.summary.length > 20);

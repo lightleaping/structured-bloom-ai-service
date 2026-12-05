@@ -373,3 +373,5 @@ h1 { font-size: clamp(48px,8vw,94px); line-height: .92; letter-spacing: -.07em; 
   .history-chart { grid-template-columns: repeat(7, 54px); justify-content: start; }
   .history-list article { align-items: flex-start; }
 }
+.section-label small { margin-left: 6px; color: #81786d; font-size: 12px; font-weight: 500; }
+.field-help { margin: 9px 0 0; color: #756d64; font-size: 13px; line-height: 1.5; }

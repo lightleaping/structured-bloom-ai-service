@@ -13,6 +13,7 @@ const goalOptions = [
   ["sort_feelings", "감정 정리"],
 ];
 const goalLabels = Object.fromEntries(goalOptions);
+const emotionOptions = ["지침", "불안", "답답함", "복잡함", "무기력", "서운함", "초조함", "차분함"];
 const themes = {
   quiet_rest: ["theme-soft_beige", "flower-comfort_petal"],
   clear_head: ["theme-calm_blue", "flower-blue_stem"],
@@ -75,6 +76,8 @@ export default function App() {
   const [view, setView] = useState("today");
   const [historyRecords, setHistoryRecords] = useState(readHistory);
   const [text, setText] = useState("");
+  const [emotionLabels, setEmotionLabels] = useState([]);
+  const [unsureEmotion, setUnsureEmotion] = useState(false);
   const [availableMinutes, setAvailableMinutes] = useState(10);
   const [desiredChange, setDesiredChange] = useState("quiet_rest");
   const [burden, setBurden] = useState(2);
@@ -100,7 +103,7 @@ export default function App() {
     session_id: sessionId,
     summary: nextSummary,
     user_verdict: "confirmed",
-    emotion_labels: [],
+    emotion_labels: emotionLabels,
     energy: Math.max(1, 5 - burden),
     burden_before: burden,
     desired_change: nextGoal,
@@ -113,7 +116,7 @@ export default function App() {
     setBusy(true); setError("");
     try {
       const checkin = await post("/v2/check-ins/summary", {
-        emotion_labels: [], emotion_free_text: text.slice(0, 80), unsure_emotion: false,
+        emotion_labels: emotionLabels, emotion_free_text: text.slice(0, 80), unsure_emotion: unsureEmotion,
         optional_text: text, energy: Math.max(1, 5 - burden), burden,
         desired_change: desiredChange, available_minutes: availableMinutes,
         constraints: [], unsafe_now: false,
@@ -216,7 +219,11 @@ export default function App() {
   };
   const restart = () => {
     setFlow(initialWorkflow); setSummary(null); setSummaryText(""); setRecommendations([]); setSelected(null);
-    setObservation(""); setCorrection(""); setChatState("question"); setActionStep(0); setSecondsLeft(20); setTimerRunning(false); setEasierMode(false); setError("");
+    setObservation(""); setCorrection(""); setChatState("question"); setActionStep(0); setSecondsLeft(20); setTimerRunning(false); setEasierMode(false); setEmotionLabels([]); setUnsureEmotion(false); setError("");
+  };
+  const toggleEmotion = (label) => {
+    setUnsureEmotion(false);
+    setEmotionLabels((current) => current.includes(label) ? current.filter((item) => item !== label) : current.length < 3 ? [...current, label] : current);
   };
 
   const [themeClass, flowerClass] = themes[desiredChange];
@@ -250,6 +257,10 @@ export default function App() {
       {view === "today" && flow.step === "checkin" && <section className="input-section"><div className="input-card">
         <div className="card-heading"><span className="step-badge">01</span><div><h2>오늘의 상태를 적어주세요</h2><p>정리되지 않은 문장이어도 괜찮아요. 가능한 시간과 원하는 변화만 골라주세요.</p></div></div>
         <textarea value={text} onChange={(event) => setText(event.target.value)} maxLength="800" placeholder="예: 오늘 너무 지치고 머리가 복잡해. 쉬어야 하는데 뭘 해야 할지 모르겠어." />
+        <div className="time-section added-field emotion-section"><p className="section-label">지금 마음에 가까운 표현 <small>최대 3개</small></p><div className="chip-group">
+          {emotionOptions.map((label) => <button type="button" className={`chip-button ${emotionLabels.includes(label) ? "active" : ""}`} aria-pressed={emotionLabels.includes(label)} key={label} onClick={() => toggleEmotion(label)}>{label}</button>)}
+          <button type="button" className={`chip-button ${unsureEmotion ? "active" : ""}`} aria-pressed={unsureEmotion} onClick={() => { setUnsureEmotion((value) => !value); setEmotionLabels([]); }}>잘 모르겠어요</button>
+        </div><p className="field-help">정답을 고르는 단계가 아니에요. 지금 가장 가까운 표현만 골라도 충분해요.</p></div>
         <div className="time-section"><p className="section-label">사용 가능한 시간</p><div className="chip-group">
           {timeOptions.map(([value, label]) => <button type="button" className={`chip-button ${availableMinutes === value ? "active" : ""}`} key={value} onClick={() => setAvailableMinutes(value)}>{label}</button>)}
         </div></div>
