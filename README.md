@@ -1,5 +1,7 @@
 # Structured Bloom
 
+[![CI](https://github.com/lightleaping/structured-bloom-ai-service/actions/workflows/ci.yml/badge.svg)](https://github.com/lightleaping/structured-bloom-ai-service/actions/workflows/ci.yml)
+
 **복잡한 마음을 정리하고, 지금 실행할 수 있는 작은 행동 하나로 연결하는 웰빙 서비스**
 
 [서비스 사용하기](https://s23.aiweb2026.site/mvp/) · [기존 버전 비교](https://s23.aiweb2026.site/app/) · [API 문서](https://skyleaping-structured-bloom-api.hf.space/docs)
