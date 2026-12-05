@@ -40,7 +40,7 @@
 → 최근 기록과 변화 확인
 ```
 
-화면 방문이나 추천 클릭 대신 **체크인 완료 → 행동 선택 → 실행 기록 완료**를 핵심 행동으로 정의했습니다. 사용자가 실행 후 부담과 도움 정도를 기록하고, 최근 기록과 변화를 직접 돌아볼 수 있도록 구성했습니다.
+화면 방문이나 추천 클릭 대신 체크인 완료 → 행동 선택 → 실행 기록 완료를 핵심 행동으로 정의했습니다. 사용자가 실행 후 부담과 도움 정도를 기록하고, 최근 기록과 변화를 직접 돌아볼 수 있도록 구성했습니다.
 
 ## 제품 화면
 
@@ -82,28 +82,6 @@ mvp/           최종 공개 버전 배포 산출물
 app/           개선 전 버전 비교용 배포 산출물
 docs/images/   README 제품 화면
 ```
-
-<details>
-<summary><strong>API 전체 보기</strong></summary>
-
-**API Base URL:** `https://skyleaping-structured-bloom-api.hf.space`
-
-아래 경로는 프런트엔드 주소인 `https://s23.aiweb2026.site/mvp/`가 아니라 API Base URL 뒤에 붙습니다. `POST` API는 주소창으로 여는 것이 아니라 JSON 요청 본문과 함께 호출합니다.
-
-| Method | Endpoint | 역할 |
-|---|---|---|
-| `GET` | `/` | API 실행 상태 메시지 |
-| `GET` | `/version` | 배포 버전과 schema |
-| `GET` | `/health` | 서비스 상태 |
-| `POST` | `/analyze` | 개선 전 버전 호환 분석 |
-| `POST` | `/recommend` | 개선 전 버전 호환 추천 |
-| `POST` | `/v2/check-ins/summary` | 공감형 요약 또는 안전 경로 |
-| `POST` | `/v2/recommendations` | 조건에 맞는 행동 3개 |
-| `POST` | `/v2/outcomes` | 실행 상태·회고 검증과 관찰 문장 |
-
-최종 MVP는 v2 API를 사용합니다. 완료 기록은 서버가 아닌 브라우저 `localStorage`에 저장합니다.
-
-</details>
 
 <details>
 <summary><strong>로컬 실행과 검증</strong></summary>
