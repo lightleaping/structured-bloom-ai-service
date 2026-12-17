@@ -1,17 +1,21 @@
 # Structured Bloom
 
-**사용자의 정리되지 않은 상태를 읽고, 지금 실행할 수 있는 작은 행동으로 연결하는 웰빙 PWA**
+**현재 상태와 여유 시간을 입력하고, 지금 할 수 있는 행동 세 가지를 비교해 하나를 선택하는 설치형 웹 앱입니다.**
+
+수업 과제로 시작해 피드백을 반영한 화면 설계, React와 FastAPI 개발, 테스트와 배포까지 혼자 맡았습니다.
 
 [최종 MVP](https://s23.aiweb2026.site/mvp/) · [개선 전 버전](https://s23.aiweb2026.site/app/) · [API 문서](https://skyleaping-structured-bloom-api.hf.space/docs)
 
-## 한눈에 보기
+## 한 가지 추천에서 세 가지 선택지로
 
-| | |
-|---|---|
-| 사용자 | 지치거나 머리가 복잡해 쉬어야 하지만, 지금 무엇을 할지 정하기 어려운 사람 |
-| 문제 | 긴 조언이나 추천 하나만으로는 자신의 상태를 확인하고 실제 행동까지 이어 가기 어렵습니다. |
-| 제품 | 상태·시간·원하는 변화·부담을 확인하고 행동 3개를 비교한 뒤, 실행과 회고까지 이어 줍니다. |
-| 역할 | 문제 정의, UX, Frontend, Backend, API, 테스트, 배포·운영을 혼자 맡았습니다. |
+| 버전 | 사용자 경험 | 구현 |
+| --- | --- | --- |
+| 초기 버전 | 현재 기분과 여유 시간을 입력하면 한 가지 행동을 추천합니다. | [OpenAI API 연동과 대체 처리](https://github.com/lightleaping/structured-bloom-ai-service/blob/f787f7360dbac6b550afa40f0d31142f79177a2e/backend/app/legacy.py) |
+| 개선 버전(v2) | 원하는 변화와 부담 수준을 추가로 입력하고 요약을 확인·수정한 뒤 세 가지 행동을 비교합니다. | [입력값을 문장으로 조합하고 조건에 맞춰 행동을 선별하는 규칙](https://github.com/lightleaping/structured-bloom-ai-service/blob/f787f7360dbac6b550afa40f0d31142f79177a2e/backend/app/service.py) |
+
+[입력과 확인 화면](https://github.com/lightleaping/structured-bloom-ai-service/blob/f787f7360dbac6b550afa40f0d31142f79177a2e/frontend/src/App.jsx) → [FastAPI 경로](https://github.com/lightleaping/structured-bloom-ai-service/blob/f787f7360dbac6b550afa40f0d31142f79177a2e/backend/main.py) → [요청·응답 형식](https://github.com/lightleaping/structured-bloom-ai-service/blob/f787f7360dbac6b550afa40f0d31142f79177a2e/backend/app/models.py) · [사용자 시나리오 테스트](https://github.com/lightleaping/structured-bloom-ai-service/blob/f787f7360dbac6b550afa40f0d31142f79177a2e/frontend/tests/mvp-scenarios.test.mjs) · [자동 검증 설정](https://github.com/lightleaping/structured-bloom-ai-service/blob/f787f7360dbac6b550afa40f0d31142f79177a2e/.github/workflows/ci.yml)
+
+[제품 화면](#제품-화면) · [로컬 실행과 검증](#구조)
 
 ## 사용자의 글과 피드백을 기능으로 바꿨습니다
 
@@ -26,7 +30,7 @@
 
 개선 전후를 모두 본 교수님께 **디자인이 깔끔하게 잘 반영됐다**는 피드백을 받았습니다.
 
-## 추천이 아니라 행동 완료를 설계했습니다
+## 행동 선택부터 실행과 회고까지
 
 ```text
 상태·시간·원하는 변화·부담 입력
@@ -46,7 +50,7 @@
 |---|---|---|
 | ![상태, 사용 가능한 시간, 원하는 변화와 현재 부담을 선택하는 모바일 입력 화면](docs/images/mvp-mobile-input.jpg) | ![Structured Bloom 최종 MVP 화면](docs/images/mvp-desktop.png) | ![완료 기록과 최근 변화 그래프](docs/images/mvp-history.png) |
 
-## 제품 판단을 코드로 구현했습니다
+## 주요 설계 결정
 
 | 판단 | 구현 |
 |---|---|
@@ -56,7 +60,7 @@
 | 로그인 없이 바로 경험할 수 있어야 한다 | 기록을 현재 브라우저에 저장하고 최근 변화를 시각화 |
 | 웰빙 서비스의 안전 경계를 지켜야 한다 | 진단·치료·효과 보장 표현을 거부하고 위기 입력은 안전 안내로 전환 |
 
-## 기술은 제품 흐름을 안정적으로 검증하기 위해 선택했습니다
+## 기술 선택 이유
 
 | 기술 | 선택 이유 |
 |---|---|
